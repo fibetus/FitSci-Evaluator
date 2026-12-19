@@ -75,6 +75,7 @@ export function App() {
 
   const [reloadTick, setReloadTick] = useState<number>(0);
   const pollTimerRef = useRef<number | null>(null);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const pollCountRef = useRef<number>(0);
 
   const hasActiveFilters = Boolean(
@@ -84,18 +85,22 @@ export function App() {
       (filters.year_from !== undefined && filters.year_from !== ""),
   );
 
-  const clearPollTimer = useCallback(() => {
+  const cancelPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
       window.clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
+    }
+    if (pollAbortRef.current !== null) {
+      pollAbortRef.current.abort();
+      pollAbortRef.current = null;
     }
   }, []);
 
   useEffect(() => {
     return () => {
-      clearPollTimer();
+      cancelPolling();
     };
-  }, [clearPollTimer]);
+  }, [cancelPolling]);
 
   // Health check for live backend status indicator
   useEffect(() => {
@@ -173,7 +178,7 @@ export function App() {
 
   const pollJob = useCallback(
     (jobId: string, pmcId: string) => {
-      clearPollTimer();
+      cancelPolling();
       pollCountRef.current += 1;
       if (pollCountRef.current > MAX_POLL_ATTEMPTS) {
         setActiveJob({
@@ -185,8 +190,12 @@ export function App() {
         return;
       }
 
-      getJob(jobId)
+      const controller = new AbortController();
+      pollAbortRef.current = controller;
+
+      getJob(jobId, controller.signal)
         .then((job) => {
+          if (controller.signal.aborted) return;
           const studyId = job.study?.id ?? null;
           setActiveJob({
             jobId: job.job_id,
@@ -219,6 +228,7 @@ export function App() {
           }
         })
         .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
           const message =
             err instanceof ApiError
               ? err.detail
@@ -231,14 +241,14 @@ export function App() {
           });
         });
     },
-    [clearPollTimer, filters],
+    [cancelPolling, filters],
   );
 
   const handleEvaluate = useCallback(
     (pmcId: string) => {
       setSubmitting(true);
       setSubmitError(null);
-      clearPollTimer();
+      cancelPolling();
       pollCountRef.current = 0;
 
       submitEvaluation(pmcId)
@@ -264,7 +274,7 @@ export function App() {
           }
         });
     },
-    [clearPollTimer, pollJob],
+    [cancelPolling, pollJob],
   );
 
   const handleOpenJobStudy = useCallback(
@@ -327,7 +337,7 @@ export function App() {
           onSubmit={handleEvaluate}
           onOpenStudy={handleOpenJobStudy}
           onDismissJob={() => {
-            clearPollTimer();
+            cancelPolling();
             setActiveJob(null);
           }}
         />

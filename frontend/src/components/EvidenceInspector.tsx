@@ -1,4 +1,13 @@
 import type { ScoreBreakdown, Study, StudyFlags } from "../api/models";
+import {
+  formatLabel,
+  formatPct,
+  formatPValue,
+  formatSigned,
+  formatStudyType,
+  formatTier,
+  formatTopic,
+} from "../utils/pmc";
 
 const DEFAULT_BREAKDOWN: ScoreBreakdown = {
   study_type_pts: 0,
@@ -16,15 +25,6 @@ const DEFAULT_FLAGS: StudyFlags = {
   has_full_text: true,
   needs_manual_review: false,
 };
-import {
-  formatLabel,
-  formatPct,
-  formatPValue,
-  formatSigned,
-  formatStudyType,
-  formatTier,
-  formatTopic,
-} from "../utils/pmc";
 
 interface EvidenceInspectorProps {
   study: Study;

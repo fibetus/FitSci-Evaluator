@@ -1,4 +1,5 @@
 import type { Study } from "../api/models";
+import { formatStudyType, formatTier, formatTopic } from "../utils/pmc";
 
 const DEFAULT_FLAGS = {
   is_industry_funded: false,
@@ -6,7 +7,6 @@ const DEFAULT_FLAGS = {
   has_full_text: true,
   needs_manual_review: false,
 };
-import { formatStudyType, formatTier, formatTopic } from "../utils/pmc";
 
 interface StudyListProps {
   studies: Study[];
