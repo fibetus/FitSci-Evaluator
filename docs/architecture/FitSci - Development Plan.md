@@ -1,7 +1,7 @@
 # FitSci - Evaluator: Master Development Plan
 
-**Version:** v2.0 (post-audit, 2026-05-06)
-**Status:** PHASE 0 COMPLETE — Ready for Phase 1
+**Version:** v2.1 (updated 2026-12-19)
+**Status:** PHASES 0–3 & SCHEMA-FREEZE IMPLEMENTED IN CODE (CI green) — Live Ollama/E2E verification pending
 **Companion docs:** `FitSci - Research Evaluation Model.md` · `FitSci - Technical Architecture.md` · `FitSci - Directory Structure.md` · `FitSci - Stack Analysis.md` · `FitSci - Cross-Cutting Concerns.md` · `FitSci - Risk Register.md` · `scoring_basis.md` · `adr/`
 
 This is the definitive implementation roadmap for **FitSci - Evaluator** (Gemma 4 Good Hackathon). It folds the findings of `docs/audit/before-phase-0/*` into one executable plan: **Hexagonal Architecture** + **FastAPI / React hybrid stack** + **custom frontend built from scratch with `.skills/taste-skill`**, sequenced inside-out (CLI → API → UI), with measurable Definitions of Done, time-boxes, cross-cutting requirements, and a risk register.
@@ -17,7 +17,7 @@ This is the definitive implementation roadmap for **FitSci - Evaluator** (Gemma 
 1. **Inside-out / CLI-to-UI.** Domain logic is verified headless before any web surface ships.
 2. **The Judge is deterministic.** Score is computed by Python rules in `domain/services/scoring.py`. Gemma extracts; it never scores.
 3. **Hexagonal swappability.** Every external system (LLM, DB, scraper, queue, log sink) lives behind a `domain/ports/*` Protocol. Swapping Ollama for Vertex AI, or PostgreSQL for SQLite, is a constructor-argument change — never a refactor.
-4. **One canonical scoring spec.** `docs/scoring_basis.md` is the source of truth for what the implementation does today (v1, 0–14). `FitSci - Research Evaluation Model.md` documents the long-term science target (v2, 0–20). Every change to the implemented matrix updates `scoring_basis.md` in the same commit.
+4. **One canonical scoring spec.** `docs/other/scoring_basis.md` is the source of truth for what the implementation does today (v1, 0–14). `FitSci - Research Evaluation Model.md` documents the long-term science target (v2, 0–20). Every change to the implemented matrix updates `docs/other/scoring_basis.md` in the same commit.
 5. **Treat all paper text as untrusted.** No prompt may allow paper text to set scores, override system instructions, or escape its `<paper>...</paper>` delimiter.
 6. **Extract & Discard.** Raw paper bytes are never persisted. Only the structured `Study` JSON enters the database.
 
@@ -49,7 +49,7 @@ The four modules in `audit-architecture.md §2` are confirmed:
 ### M1 — The Ingestor (scrapers & parsers)
 - **Responsibility:** fetch raw text from external sources.
 - **Port:** `domain/ports/ingestor.py` → `IngestorPort` with `fetch_by_id(id) -> str` (cleaned UTF-8 text) and `search(query) -> list[str]` (PMC IDs).
-- **Adapters:** `adapters/scrapers/pmc.py` (NCBI E-utilities), `adapters/scrapers/pdf.py` (PyMuPDF for local files).
+- **Adapters:** `adapters/scrapers/pmc.py` (NCBI E-utilities, with atomic validated disk cache and `<p>` deduplication). Local PDF parsing (`pdf.py` / `pymupdf`) was deferred and removed as unused.
 - **DoD signals:** retrieves a known PMCID end-to-end with cleaned UTF-8 text; preserves section markers (`Abstract`, `Methods`, `Results`, `Discussion`).
 
 ### M2 — The Sifter (Gemma 4 evaluator)
@@ -62,7 +62,7 @@ The four modules in `audit-architecture.md §2` are confirmed:
 ### M3 — The Judge (domain core)
 - **Responsibility:** deterministic scoring.
 - **Implementation:** pure Python in `domain/services/scoring.py`.
-- **Canonical spec:** `docs/scoring_basis.md` (v1 — Rigor Index 0–14). `FitSci - Research Evaluation Model.md` is the v2 conceptual target (0–20, MRI-vs-DEXA), tracked but not yet implemented.
+- **Canonical spec:** `docs/other/scoring_basis.md` (v1 — Rigor Index 0–14). `FitSci - Research Evaluation Model.md` is the v2 conceptual target (0–20, MRI-vs-DEXA), tracked but not yet implemented.
 - **DoD signals:** ≥90% line coverage on `scoring.py`; covers all enum permutations of `StudyType`; identical input → identical output (no wall-clock dependency, no randomness).
 
 ### M4 — The Vault (persistence)
@@ -160,7 +160,7 @@ Wire Ingestor → Sifter → Judge → CLI end-to-end with **no mock data**. Eve
 
 ---
 
-### Phase 2 — The Bridge (API Integration) (2 days)  ⏳
+### Phase 2 — The Bridge (API Integration) (2 days)  ✅ (code complete; live Ollama pending)
 
 Expose Phase 1 over HTTP with persistence, idempotency, and async-job semantics.
 
@@ -193,7 +193,17 @@ Expose Phase 1 over HTTP with persistence, idempotency, and async-job semantics.
 
 ---
 
-### Schema-Freeze Gate (between Phase 2 and Phase 3)
+**Implementation snapshot (2026-12-19):**
+- ✅ All `/api/v1/` endpoints (`POST /evaluate`, `GET /jobs/{job_id}`, `GET /studies`, `GET /studies/{study_id}`), `/healthz`, `/readyz`, and middleware (`CORSMiddleware`, `RequestIDMiddleware`, `RateLimitMiddleware`) implemented.
+- ✅ Alembic migrations `0001_initial_studies_table`, `0002_evaluation_jobs_table`, and `0003_active_job_unique_index` (partial unique index for idempotency) verified via `tests/integration/test_alembic.py` in CI.
+- ✅ Worker retryability (`FitSciError.retryable`), bounded RabbitMQ retries (`x-retry-count`, `max_retries=3`, `on_exhausted`), `JobNotFoundError` orphan handling, and crash-exit propagation implemented and covered by unit + CI integration tests.
+- ✅ `backend/openapi/v1.json` frozen and guarded by `tests/contract/test_openapi_snapshot.py`.
+
+---
+
+### Schema-Freeze Gate (between Phase 2 and Phase 3)  ✅
+
+Frozen at `backend/openapi/v1.json` (`Study(ExtractionResult)` with single `flags.is_preprint`) and enforced by `backend/tests/contract/test_openapi_snapshot.py`.
 
 Before any frontend work begins:
 
@@ -206,7 +216,7 @@ This gate exists because frontend Phase 3 cost compounds with every late schema 
 
 ---
 
-### Phase 3 — The Dashboard (Custom Frontend) (2 days)  ⏳
+### Phase 3 — The Dashboard (Custom Frontend) (2 days)  ✅ (code complete; live stack E2E pending)
 
 Build a brand-new custom React (Vite + TypeScript) frontend from scratch using `.skills/taste-skill`, wired onto the FastAPI OpenAPI contract.
 
@@ -329,4 +339,12 @@ Every section above can be traced to its audit source for accountability:
 
 ---
 
-*Status: PHASE 0 COMPLETE · Next step: execute Phase 1 Core Scientist tasks.*
+**Implementation snapshot (2026-12-19):**
+- ✅ Brand-new React + Vite + TypeScript frontend (`frontend/`, built with `.skills/taste-skill` `folio` direction, zero `any`, `strict` + `noUncheckedIndexedAccess`).
+- ✅ `frontend/src/api/types.ts` generated via `npm run gen:api` from `backend/openapi/v1.json`.
+- ✅ Submit/poll PMCID flow (with `AbortController`), filter bar with reconciled counts, master-detail Evidence Inspector (`flags.is_preprint`), loading/empty/error + retry states, Vitest unit tests, and `frontend` CI job green.
+- ⏳ Remaining live checks: full stack smoke against Docker + Ollama, Playwright network-failure test, Lighthouse timing check, and `npm audit` remediation.
+
+---
+
+*Status: PHASES 0–3 IMPLEMENTED IN CODE (CI green) · Next step: live Docker Compose + Ollama E2E verification, `RUN_BENCHMARK=1` F1 check, and `npm audit` cleanup.*

@@ -78,10 +78,7 @@ We need a new standalone application root (e.g., `backend/src/worker/main.py`) t
    broker DoD is about async plumbing; extraction quality is verified by the
    benchmark harness and `GemmaOllamaAdapter` unit tests.
 
-> **Gating note:** All integration/e2e tests require Docker and are skipped unless
-> `FITSCI_INTEGRATION=1`. CI currently runs `-m "not integration"`, so these are
-> *not* executed on every push yet — they must be run manually (or in a dedicated
-> Docker-enabled CI job) before declaring the phase verified.
+> **Gating note (updated 2026-12-19):** All integration/e2e tests require Docker locally (`FITSCI_INTEGRATION=1`), **and now run automatically on every PR/push** in the `backend-integration` GitHub Actions job (`test_postgres_repository.py`, `test_alembic.py`, `test_rabbitmq_adapter.py`, `test_evaluate_e2e.py`).
 
 ## 5. Infrastructure & Deployment
 
@@ -99,8 +96,4 @@ We need a new standalone application root (e.g., `backend/src/worker/main.py`) t
 - [x] End-to-end integration test exists: HTTP POST -> RabbitMQ -> Worker -> Postgres
       -> HTTP GET (`tests/integration/test_evaluate_e2e.py`, LLM faked).
 
-> **Honesty note (2026-06-26 audit):** the integration/e2e tests above are
-> Docker-gated (`FITSCI_INTEGRATION=1`) and do **not** run in the default CI job
-> (`-m "not integration"`). To call Phase 2 *verified* rather than merely
-> *implemented*, run the full integration suite against Docker (locally or in a
-> dedicated CI job) and record the result.
+> **Verification update (2026-12-19):** Retryable domain errors (`FitSciError.retryable`), bounded RabbitMQ retries (`x-retry-count`, `max_retries=3`, `on_exhausted`), `JobNotFoundError` orphan handling, and worker crash-exit are implemented. The `backend-integration` CI job runs Postgres, Alembic (`0001–0003`), RabbitMQ, and E2E tests on every push/PR and is green on `main`. Live Ollama inference remains the only unverified step.

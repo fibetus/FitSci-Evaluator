@@ -1,6 +1,6 @@
 # FitSci - Documentation Index
 
-**Last updated:** 2026-06-26
+**Last updated:** 2026-12-19
 **Purpose:** one-page navigation map. If you are reading this for the first time, follow the **Reading Order** in §1.
 
 ---
@@ -43,7 +43,7 @@ If you are debugging or extending a specific area, jump straight to the matching
 | [scoring_basis.md](../other/scoring_basis.md) | What scoring rules does the code actually run today (v1)? | **Canonical for code** |
 | [FitSci - Cross-Cutting Concerns.md](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | Logging, errors, caching, prompt-injection, secrets, CI | Active — v1.0 |
 | [FitSci - Risk Register.md](../other/FitSci%20-%20Risk%20Register.md) | What can go wrong, scored, with mitigations and owners | Active — v1.0 |
-| [FitSci - Message Broker Implementation Plan.md](../architecture/FitSci%20-%20Message%20Broker%20Implementation%20Plan.md) | How RabbitMQ will decouple evaluation from the API | Planned |
+| [FitSci - Message Broker Implementation Plan.md](../architecture/FitSci%20-%20Message%20Broker%20Implementation%20Plan.md) | How RabbitMQ decouples evaluation from the API | Implemented (Phase 2, CI green) |
 
 ### Phase Summaries
 
@@ -112,7 +112,7 @@ ADR README and template guidance: [adr/README.md](../adr/README.md).
 | **Why this Gemma variant?** | [ADR-0004](../adr/0004-gemma4-12b-q4km.md) | [audit-gemma4-selection.md](../audit/before-phase-0/audit-gemma4-selection.md) |
 | **Why JSONB and not normalized SQL?** | [ADR-0003](../adr/0003-database-postgres-jsonb.md) | [audit-database.md](../audit/before-phase-0/audit-database.md) |
 | **Future Gemma features (post-hackathon)** | [audit-gemma4-features.md](../audit/before-phase-0/audit-gemma4-features.md) | [Development Plan.md §4 Phase 4](../architecture/FitSci%20-%20Development%20Plan.md) |
-| **Fine-tuning pipeline (post-hackathon)** | [audit-finetuning-pipeline.md](../audit/before-phase-0/audit-finetuning-pipeline.md) | [Development Plan.md §4 Phase 4](../architecture/Development%20Plan.md) |
+| **Fine-tuning pipeline (post-hackathon)** | [audit-finetuning-pipeline.md](../audit/before-phase-0/audit-finetuning-pipeline.md) | [Development Plan.md §4 Phase 4](../architecture/FitSci%20-%20Development%20Plan.md) |
 | **Logging / error / cache / metrics ports** | [Cross-Cutting Concerns.md](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | [Directory Structure.md](../architecture/FitSci%20-%20Directory%20Structure.md) |
 | **Prompt-injection defense** | [Cross-Cutting Concerns.md §6](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | [Risk Register.md R4](../other/FitSci%20-%20Risk%20Register.md) |
 | **What can go wrong?** | [Risk Register.md](../other/FitSci%20-%20Risk%20Register.md) | [audit-development-plan.md §4](../audit/before-phase-0/audit-development-plan.md) |

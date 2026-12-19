@@ -1,6 +1,6 @@
 # FitSci - Hexagonal Project Structure
 
-> **Status (2026-05-16):** Phase 1 core pipeline is implemented. Items in `backend/src/` are marked ✅; future Phase 2–4 items are marked ⏳ / 📦.
+> **Status (2026-12-19):** Phases 0–3 and the v1 Schema-Freeze gate are implemented in code (`✅`). Deferred Phase 4 / optional items are marked `📦`.
 
 The directory follows **Hexagonal Architecture** ([ADR-0001](../adr/0001-architecture-hexagonal.md)): pure domain core, ports as `typing.Protocol` interfaces, adapters as the **only** modules permitted to import infrastructure libraries (`httpx`, `asyncpg`, `sqlalchemy`, `ollama`, `google.cloud.aiplatform`, ...).
 
@@ -10,136 +10,144 @@ fitsci-evaluator/
 │   ├── src/
 │   │   ├── domain/                 # CORE — pure Python (Pydantic-only third-party dep)
 │   │   │   ├── models/             # ✅ Pydantic schemas
-│   │   │   │   ├── study.py        # ✅ Study + StudyFlags (full aggregate)
-│   │   │   │   └── extraction.py   # ✅ ExtractionResult (Sifter output; no Judge fields)
+│   │   │   │   ├── study.py        # ✅ Study(ExtractionResult), StudyFlags, JUDGE_OWNED_FIELDS
+│   │   │   │   ├── extraction.py   # ✅ re-exports ExtractionResult & JUDGE_OWNED_FIELDS
+│   │   │   │   └── job.py          # ✅ EvaluationJob + JobStatus
 │   │   │   ├── services/           # ✅ Pure domain services
+│   │   │   │   ├── pmc_id.py       # ✅ pure PMCID validator/normalizer
 │   │   │   │   └── scoring.py      # ✅ pure ScoringService returning ScoringResult
 │   │   │   ├── ports/              # ✅ Protocols (no implementation)
 │   │   │   │   ├── ingestor.py     # ✅
 │   │   │   │   ├── evaluator.py    # ✅
 │   │   │   │   ├── repository.py   # ✅ save/get_by_id/list_by/exists/delete
+│   │   │   │   ├── job_repository.py # ✅ EvaluationJob persistence port
+│   │   │   │   ├── message_queue.py  # ✅ MessageQueuePort
 │   │   │   │   ├── logger.py       # ✅ LoggerPort + NullLogger
 │   │   │   │   ├── clock.py        # ✅ ClockPort
 │   │   │   │   ├── cache.py        # ✅ CachePort for LLM responses
-│   │   │   │   ├── metrics.py      # ✅ MetricsPort
-│   │   │   │   └── broker.py       # ⏳ MessageBrokerPort (Phase 2)
-│   │   │   └── errors.py           # ✅ Domain error taxonomy
+│   │   │   │   └── metrics.py      # ✅ MetricsPort
+│   │   │   └── errors.py           # ✅ Domain error taxonomy (incl. retryable flag)
 │   │   │
 │   │   ├── application/            # ✅ USE-CASES — orchestrate ports for one user-facing operation
 │   │   │   └── use_cases/
 │   │   │       ├── evaluate_study.py
 │   │   │       ├── get_study.py
-│   │   │       └── list_studies.py
+│   │   │       ├── list_studies.py
+│   │   │       ├── submit_evaluation.py
+│   │   │       ├── get_job.py
+│   │   │       └── process_evaluation_job.py
 │   │   │
 │   │   ├── adapters/               # OUTBOUND/INBOUND — implementations of ports
 │   │   │   ├── ai/
-│   │   │   │   ├── gemma_ollama.py        # ✅ Ollama Sifter (HTTP + prompt only)
-│   │   │   │   ├── cached_evaluator.py    # ✅ CachePort decorator
-│   │   │   │   ├── metered_evaluator.py  # ✅ MetricsPort decorator
+│   │   │   │   ├── gemma_ollama.py        # ✅ Ollama Sifter (system prompt, num_ctx, regex escape)
+│   │   │   │   ├── cached_evaluator.py    # ✅ CachePort decorator (model + prompt hash key)
+│   │   │   │   ├── metered_evaluator.py   # ✅ MetricsPort decorator (best-effort, preserves failure metrics)
 │   │   │   │   ├── gemma_replay.py        # ✅ CI / fixture EvaluatorPort
 │   │   │   │   ├── mock.py                # ✅ offline EvaluatorPort
-│   │   │   │   ├── gemma_vertex.py        # ⏳ Phase 2 / production
+│   │   │   │   ├── gemma_vertex.py        # 📦 deferred (cloud Vertex AI swap target)
 │   │   │   │   ├── routing_evaluator.py   # 📦 Phase 4 (canary / A-B)
 │   │   │   │   └── prompts/
 │   │   │   │       └── extract_v1.txt
 │   │   │   ├── scrapers/
-│   │   │   │   ├── pmc.py                 # ✅ PMC E-utilities
+│   │   │   │   ├── pmc.py                 # ✅ PMC E-utilities (atomic validated cache, <p> dedupe, api_key)
 │   │   │   │   ├── replay.py              # ✅ ReplayIngestorAdapter (CI)
-│   │   │   │   ├── mock_ingestor.py       # ✅ MockIngestorAdapter (offline CLI)
-│   │   │   │   └── pdf.py                 # ⏳ Local PDF via PyMuPDF
+│   │   │   │   └── mock_ingestor.py       # ✅ MockIngestorAdapter (offline CLI)
 │   │   │   ├── db/
-│   │   │   │   ├── postgres_study_repository.py  # ⏳ Phase 2
-│   │   │   │   └── in_memory_repository.py       # ✅ tests + CLI
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── engine.py                     # ✅ async SQLAlchemy engine/session factory
+│   │   │   │   ├── postgres_models.py            # ✅ StudyRow + EvaluationJobRow (aligned with Alembic)
+│   │   │   │   ├── postgres_study_repository.py  # ✅ Postgres JSONB RepositoryPort
+│   │   │   │   ├── postgres_job_repository.py    # ✅ Postgres JobRepositoryPort
+│   │   │   │   ├── in_memory_repository.py       # ✅ tests + CLI
+│   │   │   │   └── in_memory_job_repository.py   # ✅ tests
 │   │   │   ├── system/
-│   │   │   │   ├── logger.py              # ✅ ConsoleLogger (JSON stderr)
+│   │   │   │   ├── logger.py              # ✅ ConsoleLogger (JSON stderr, level filtering)
 │   │   │   │   └── clock.py               # ✅ SystemClock
 │   │   │   ├── cache/
-│   │   │   │   └── in_memory_cache.py     # ✅ Phase 1
+│   │   │   │   └── in_memory_cache.py     # ✅ bounded TTL cache (maxsize=500)
 │   │   │   ├── metrics/
-│   │   │   │   └── jsonl_metrics.py       # ✅ Phase 1
-│   │   │   ├── api/                       # ⏳ Phase 2 — FastAPI routers + DI
-│   │   │   │   ├── routes/
-│   │   │   │   │   ├── studies.py
-│   │   │   │   │   ├── evaluate.py
-│   │   │   │   │   ├── jobs.py
-│   │   │   │   │   └── health.py
-│   │   │   │   ├── deps.py                # FastAPI Depends() wiring
-│   │   │   │   └── middleware.py          # request-ID, rate-limit, CORS
-│   │   │   └── broker/                    # ⏳ Phase 2 — async message broker adapter
-│   │   │       └── rabbitmq_adapter.py    # ⏳ RabbitMQ publisher/consumer
+│   │   │   │   └── jsonl_metrics.py       # ✅ JSONL metrics sink
+│   │   │   ├── api/                       # ✅ Phase 2 — FastAPI router + middleware
+│   │   │   │   ├── v1/
+│   │   │   │   │   └── router.py          # /evaluate, /jobs/{id}, /studies, /studies/{id}
+│   │   │   │   └── middleware.py          # Request-ID, per-IP rate-limit (CORS wired in main.py)
+│   │   │   └── broker/                    # ✅ Phase 2 — async message broker adapters
+│   │   │       ├── rabbitmq_adapter.py    # ✅ RabbitMQ publisher/consumer (bounded retries)
+│   │   │       └── in_memory_queue.py     # ✅ tests
 │   │   │
+│   │   ├── config/
+│   │   │   └── settings.py         # ✅ env-backed Settings + parse_cors_origins
+│   │   ├── composition.py          # ✅ AppContainer + shared build_evaluator()
 │   │   ├── cli/                    # ✅ inbound CLI adapter
-│   │   │   └── main.py             # ✅ — Phase 1 swaps mock data for real use case
-│   │   │
-│   │   ├── worker/                 # ⏳ background worker process for RabbitMQ (Phase 2)
-│   │   │   └── main.py             # ⏳
-│   │   └── main.py                 # ⏳ FastAPI entrypoint (Phase 2)
+│   │   │   └── main.py             # ✅ real use-case pipeline (--mock for offline)
+│   │   ├── worker/                 # ✅ background worker process for RabbitMQ
+│   │   │   └── main.py             # ✅ crash-exit + clean signal shutdown
+│   │   └── main.py                 # ✅ FastAPI entrypoint (lazy lifespan, /healthz, /readyz)
 │   │
 │   ├── tests/
-│   │   ├── unit/                   # ✅ pure-domain tests; no adapters
-│   │   ├── integration/            # ✅ pipeline, logging, cache tests
+│   │   ├── unit/                   # ✅ AST domain import guard
+│   │   ├── integration/            # ✅ pipeline, logging, cache, Postgres, Alembic, RabbitMQ, E2E
 │   │   ├── benchmark/              # ✅ F1 harness (`RUN_BENCHMARK=1`)
-│   │   ├── contract/               # ⏳ Phase 2 — OpenAPI snapshot test
+│   │   ├── contract/               # ✅ OpenAPI v1 snapshot test
 │   │   ├── security/               # ✅ prompt-injection probes
-│   │   ├── e2e/                    # ⏳ Phase 3 — Playwright against running stack
+│   │   ├── e2e/                    # ⏳ optional Playwright browser E2E against live stack
 │   │   └── fixtures/
-│   │       └── benchmark/          # 🚧 Phase 1 — 5 hand-curated PMCID gold JSONs
+│   │       └── benchmark/          # ✅ 5 hand-curated PMCID gold JSONs
 │   │
-│   ├── alembic/                    # ⏳ Phase 2
+│   ├── alembic/                    # ✅ versioned schema migrations
 │   │   └── versions/
-│   │       └── 0001_initial.py
-│   ├── openapi/                    # ⏳ Phase 2 — committed snapshot of /openapi.json
+│   │       ├── 0001_initial_studies_table.py
+│   │       ├── 0002_evaluation_jobs_table.py
+│   │       └── 0003_active_job_unique_index.py
+│   ├── openapi/                    # ✅ committed frozen v1 snapshot
 │   │   └── v1.json
-│   ├── pyproject.toml              # ✅
-│   └── requirements.txt            # ✅
+│   ├── Dockerfile                  # ✅ uv sync --frozen
+│   ├── pyproject.toml              # ✅ (ADR-0008: uv, no pymupdf/sqlmodel)
+│   └── uv.lock                     # ✅ committed lockfile
 │
-├── frontend/                       # React (Vite + TypeScript) — custom UI (.skills/taste-skill)
+├── frontend/                       # ✅ React (Vite + TypeScript) — custom UI (.skills/taste-skill)
 │   ├── src/
 │   │   ├── api/
-│   │   │   ├── types.ts            # ⏳ Phase 2/3 — generated by openapi-typescript
-│   │   │   └── client.ts           # ⏳ Phase 3
-│   │   └── ...                     # brand-new custom React components
+│   │   │   ├── types.ts            # ✅ generated by openapi-typescript
+│   │   │   ├── models.ts           # ✅ re-exported OpenAPI types
+│   │   │   └── client.ts           # ✅ typed fetch client + X-Request-ID
+│   │   ├── components/             # EvaluateBar, FilterBar, StudyList, EvidenceInspector
+│   │   ├── styles/                 # app.css, font.css, OFL.txt
+│   │   ├── utils/                  # pmc.ts, sampleStudies.ts, pmc.test.ts
+│   │   ├── App.tsx                 # ✅ workbench shell + polling + states
+│   │   └── App.test.tsx            # ✅ Vitest + Testing Library tests
 │   ├── package.json
 │   └── vite.config.ts
 │
 ├── docs/                           # All product / engineering documentation
-│   ├── INDEX.md                    # ⏳ Content table — start here
-│   ├── FitSci - Evaluator context.md
-│   ├── FitSci - Development Plan.md
-│   ├── FitSci - Technical Architecture.md
-│   ├── FitSci - Directory Structure.md          (this file)
-│   ├── FitSci - Stack Analysis.md
-│   ├── FitSci - Research Evaluation Model.md
-│   ├── FitSci - Cross-Cutting Concerns.md       # ✅ Phase 0 baseline
-│   ├── FitSci - Risk Register.md                # ✅ Phase 0 reviewed
-│   ├── scoring_basis.md                         # ✅ canonical v1 scoring spec
-│   ├── adr/                                     # ✅ Architecture Decision Records
-│   │   ├── README.md
-│   │   ├── 0001-architecture-hexagonal.md
-│   │   ├── 0002-scoring-canonical-spec.md
-│   │   ├── 0003-database-postgres-jsonb.md
-│   │   └── 0004-gemma4-12b-q4km.md
-│   └── internal/
-│       ├── audit/                               # ✅ post-implementation audits
-│       └── private/                             # ✅ source PDF + CLAUDE.md (gitignored content)
+│   ├── index/INDEX.md              # ✅ navigation map — start here
+│   ├── architecture/               # ✅ Dev plan, tech arch, directory structure, broker plan, cross-cutting
+│   ├── stack/                      # ✅ FitSci - Stack Analysis.md
+│   ├── other/                      # ✅ context, v2 model, risk register, scoring_basis.md, phase 1 summary, tutorial
+│   ├── adr/                        # ✅ ADRs 0001–0008 (append-only)
+│   ├── audit/                      # ✅ before-phase-0 and after-phase-1 audit snapshots
+│   └── internal/private/           # ✅ source PDF + CLAUDE.md (gitignored)
 │
+├── .skills/agents/                 # ✅ committed role playbooks (external skill clones gitignored)
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                  # ✅ pytest + ruff + mypy --strict
-│
+│       └── ci.yml                  # ✅ backend (pytest+cov+ruff+mypy), backend-integration, frontend
+├── docker-compose.yml              # ✅ Postgres, RabbitMQ, Ollama + app profile
+├── Makefile                        # ✅ local helper targets
+├── scripts/                        # ✅ dev.sh / dev.ps1
 ├── .env.example                    # ✅
 ├── .githooks/
 │   └── pre-commit                  # ✅ secret scan + scoring spec guard
 ├── .gitignore
 ├── LICENSE
-└── README.md                       # entry point — points to docs/INDEX.md
+└── README.md                       # entry point — points to docs/index/INDEX.md
 ```
 
 ---
 
 ## 1. How modularity works in this structure
 
-* **Replacing Gemma 4.** Swap the base adapter in `_build_evaluator()` (`cli/main.py`): `GemmaOllamaAdapter` → `GemmaVertexAIAdapter`. Keep `CachedEvaluator` and `MeteredEvaluator` decorators unchanged. The domain only depends on `EvaluatorPort` → `ExtractionResult`. See [ADR-0004](../adr/0004-gemma4-12b-q4km.md).
+* **Replacing Gemma 4.** Swap the base adapter in `build_evaluator()` (`composition.py`): `GemmaOllamaAdapter` → `GemmaVertexAIAdapter`. Keep `CachedEvaluator` and `MeteredEvaluator` decorators unchanged. The domain only depends on `EvaluatorPort` → `ExtractionResult`. See [ADR-0004](../adr/0004-gemma4-12b-q4km.md).
 * **Replacing the database.** Same pattern: swap `PostgresStudyRepository` for `InMemoryStudyRepository` (tests) or a future `SqliteStudyRepository`. See [ADR-0003](../adr/0003-database-postgres-jsonb.md).
 * **CLI-first development.** `backend/src/cli/main.py` constructs the same `EvaluateStudyUseCase` as the FastAPI controller. Anything that works in the CLI works in the API.
 * **Direct-to-Gemma path.** A use case can construct `GemmaOllamaAdapter` and `ScoringService` directly without touching the scrapers — useful for `text-in / verdict-out` workflows.

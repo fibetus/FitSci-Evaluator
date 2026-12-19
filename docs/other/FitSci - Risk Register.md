@@ -17,7 +17,7 @@ This document tracks every known risk to FitSci - Evaluator and the mitigation s
 | **R2** | Hackathon "false-finish" — judges see CLI demo wired to mock data; end-to-end never executed | 4 | 4 | **16** | Phase 1 | 🚧 mitigated by DoD 1.1 (no-mocks gate) |
 | **R3** | Spec drift between `Research Evaluation Model.md`, `Development Plan.md`, code, and `scoring_basis.md` | 3 (was 5) | 5 | **15** | Phase 0 | ✅ partially mitigated — `scoring_basis.md` is canonical for code; product docs reconciled v2.0 |
 | **R4** | Prompt injection via paper text fabricates Credibility Verdicts | 2 | 5 | **10** | Phase 1 | 🚧 mitigated by DoD 1.8 + delimited-input prompt template |
-| **R5** | Frontend type drift between hand-written TS and Pydantic models | 4 | 3 | **12** | Phase 2/3 | ⏳ mitigated by OpenAPI codegen as required CI check (Phase 3 DoD 3.1/3.2) |
+| **R5** | Frontend type drift between hand-written TS and Pydantic models | 4 | 3 | **12** | Phase 2/3 | ✅ mitigated — `frontend/src/api/types.ts` generated from frozen `backend/openapi/v1.json` |
 
 ---
 
@@ -29,8 +29,8 @@ This document tracks every known risk to FitSci - Evaluator and the mitigation s
 |---|---|---|---|---|---|---|
 | R1 | Gemma JSON conformance failure | 4 | 5 | `format=json` + Pydantic retry; benchmark fixtures; cap input length; escalate to 12B if 4B insufficient | 1 | 🚧 |
 | R3 | Doc/code spec drift | 3 | 5 | ADR-0002 makes canonical spec immutable; CI rule: any diff in `scoring.py` requires touched `scoring_basis.md` | 0 | ✅ partial |
-| R5 | Frontend type drift | 4 | 3 | `openapi-typescript` codegen; CI fails if `frontend/src/api/types.ts` is out of sync | 2/3 | ⏳ |
-| R6 | Schema breaking change after Phase 2 freeze | 3 | 4 | Schema-freeze gate; OpenAPI snapshot test; any change requires `/api/v2/...` path | 2→3 | ⏳ |
+| R5 | Frontend type drift | 4 | 3 | `openapi-typescript` codegen from frozen `backend/openapi/v1.json` | 2/3 | ✅ |
+| R6 | Schema breaking change after Phase 2 freeze | 3 | 4 | Schema-freeze gate; `tests/contract/test_openapi_snapshot.py` in CI | 2→3 | ✅ |
 
 ### LLM behavior & security
 
@@ -51,7 +51,7 @@ This document tracks every known risk to FitSci - Evaluator and the mitigation s
 | R12 | Untyped `Study.flags: dict` → silent typo bugs | 4 | 2 | Phase 0 promoted flags to `StudyFlags` in the `Study` model | 0 | ✅ |
 | R13 | Domain mutation — `ScoringService` mutates `Study` in place | 3 | 2 | Phase 0 made scoring pure: returns immutable `ScoringResult` | 0 | ✅ |
 | R14 | `datetime.now()` in `Study.scraped_at` breaks deterministic tests | 3 | 2 | Phase 0 introduced `ClockPort`; `Study.scraped_at` is set by use cases/adapters instead of a wall-clock default | 0 | ✅ |
-| R15 | DB driver leaks into domain (`SQLModel` inheritance) | 2 | 4 | Adapter pattern enforced; `Study` stays pure `BaseModel`; `StudyRow` lives in `adapters/db/` | 2 | ⏳ |
+| R15 | DB driver leaks into domain (`SQLModel` inheritance) | 2 | 4 | `sqlmodel` removed; `Study` stays pure Pydantic; `StudyRow` lives in `adapters/db/`; AST guard fixed in `tests/unit/test_imports.py` | 2 | ✅ |
 
 ### Operations
 
@@ -60,7 +60,7 @@ This document tracks every known risk to FitSci - Evaluator and the mitigation s
 | R16 | Secrets accidentally committed (`.env`) | 2 | 5 | `.gitignore` covers `.env`; `.env.example` committed | 0 | ✅ |
 | R17 | No CI gates → broken main | 3 | 3 | Phase 0 added GitHub Actions for `pytest`, `ruff`, and `mypy --strict`; branch protection is a repository setting after merge | 0 | ✅ |
 | R18 | No structured logging → debugging is impossible at Phase 2+ | 3 | 3 | `LoggerPort` added in Phase 0; correlation IDs are integrated into use cases from Phase 1 | 0 | ✅ |
-| R19 | No rate-limit → demo machine is rickrolled | 2 | 3 | Phase 2 middleware: per-IP 30 req/min on `/evaluate` | 2 | ⏳ |
+| R19 | No rate-limit → demo machine is rickrolled | 2 | 3 | `RateLimitMiddleware` on `POST /api/v1/evaluate` (in-memory per process; upgrade to Redis for multi-replica) | 2 | ✅ |
 | R20 | No backups → losing the eval log on a laptop crash | 2 | 3 | Phase 2 — daily `pg_dump` to a local `backups/` directory; out-of-tree retention 30 days | 2 | ⏳ |
 
 ### Phase 4 (fine-tuning) specific
