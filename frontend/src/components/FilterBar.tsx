@@ -4,7 +4,7 @@ import { QUALITY_TIERS, STUDY_TOPICS, formatTier, formatTopic } from "../utils/p
 interface FilterBarProps {
   filters: StudyFilters;
   visibleStudies: Study[];
-  totalCount: number;
+  totalCount: number | null;
   hasActiveFilters: boolean;
   onChange: (next: StudyFilters) => void;
   onReset: () => void;
@@ -134,8 +134,19 @@ export function FilterBar({
 
       <div className="scope-stats" aria-live="polite">
         <span className="stat-primary">
-          Showing <strong>{visibleCount}</strong> of{" "}
-          <strong>{totalCount}</strong> {totalCount === 1 ? "study" : "studies"}
+          {totalCount !== null ? (
+            <>
+              Showing <strong>{visibleCount}</strong> of{" "}
+              <strong>{totalCount}</strong>{" "}
+              {totalCount === 1 ? "study" : "studies"}
+            </>
+          ) : (
+            <>
+              Showing <strong>{visibleCount}</strong>{" "}
+              {hasActiveFilters ? "matching " : ""}
+              {visibleCount === 1 ? "study" : "studies"}
+            </>
+          )}
         </span>
         {avgScore !== null && (
           <span className="stat-item">

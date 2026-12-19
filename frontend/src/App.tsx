@@ -51,7 +51,7 @@ function applyLocalFilters(studies: Study[], filters: StudyFilters): Study[] {
 export function App() {
   const [filters, setFilters] = useState<StudyFilters>(EMPTY_FILTERS);
   const [studies, setStudies] = useState<Study[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<{
     status: number;
@@ -128,7 +128,10 @@ export function App() {
       .then((response) => {
         if (controller.signal.aborted) return;
         setStudies(response.items);
-        setTotalCount(response.count);
+        // StudyListResponse.count is the current page/result count, not total DB rows.
+        if (!hasActiveFilters) {
+          setTotalCount(response.count);
+        }
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -143,12 +146,11 @@ export function App() {
           });
         }
         setStudies([]);
-        setTotalCount(0);
         setLoading(false);
       });
 
     return () => controller.abort();
-  }, [filters, useSampleData, reloadTick]);
+  }, [filters, hasActiveFilters, useSampleData, reloadTick]);
 
   // Keep selection reconciled with visible list; clear stale selections cleanly.
   useEffect(() => {

@@ -105,7 +105,7 @@ describe("FitSci Evidence workbench", () => {
         return Promise.resolve(
           mockJsonResponse({
             items,
-            count: SAMPLE_STUDIES.length,
+            count: items.length,
             limit: 100,
             offset: 0,
           }),
