@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -14,6 +13,7 @@ from .adapters.api.middleware import configure_middleware
 from .adapters.api.v1.router import router as v1_router
 from .composition import AppContainer
 from .config import get_settings
+from .config.settings import parse_cors_origins
 
 
 @asynccontextmanager
@@ -32,14 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="FitSci Evaluator", version="0.1.0", lifespan=lifespan)
-_default_origins = tuple(
-    origin.strip()
-    for origin in os.getenv(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    if origin.strip()
-)
-configure_middleware(app, cors_origins=_default_origins)
+configure_middleware(app, cors_origins=parse_cors_origins())
 app.include_router(v1_router)
 
 

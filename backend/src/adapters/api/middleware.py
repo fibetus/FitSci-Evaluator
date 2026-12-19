@@ -76,6 +76,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             now = time.monotonic()
             cutoff = now - _WINDOW_SECONDS
 
+            if len(self._hits) > 1000:
+                stale = [key for key, hits in self._hits.items() if not hits or hits[-1] <= cutoff]
+                for key in stale:
+                    del self._hits[key]
+
             bucket = self._hits.setdefault(client_key, deque())
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
