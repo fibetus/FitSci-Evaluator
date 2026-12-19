@@ -75,7 +75,7 @@ Tracked in detail in `FitSci - Development Plan.md` Phase 4 and `audit-gemma4-fe
 | Backend | **Python + FastAPI + Pydantic v2** |
 | Architecture | **Hexagonal (Ports & Adapters)** |
 | Database | **PostgreSQL 16+** with **JSONB-first** schema; `pgvector` reserved for v2 |
-| Frontend | **React (Vite + TypeScript)** with Bio-Signal aesthetic ([`Design.md`](../design/FitSci%20-%20Design.md)) |
+| Frontend | **React (Vite + TypeScript)** — brand-new custom UI built from scratch with `.skills/taste-skill` |
 | API contract | OpenAPI 3 → `openapi-typescript` codegen committed to the frontend repo |
 | Migrations | Alembic |
 

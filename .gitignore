@@ -230,9 +230,6 @@ docs/*
 !docs/architecture/
 docs/architecture/*
 !docs/architecture/*.md
-!docs/design/
-docs/design/*
-!docs/design/*.md
 !docs/index/
 docs/index/*
 !docs/index/*.md
@@ -261,3 +258,8 @@ docs/*.pdf
 
 # Local Codex planning notes
 IMPLEMENTATION_PLAN.md
+
+private/
+.skills/frontend-slides/
+.skills/taste-skill/
+.taste-skill/

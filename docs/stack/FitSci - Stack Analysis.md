@@ -2,7 +2,7 @@
 
 > **Status (2026-05-06):** **Verdict locked — Hybrid stack chosen: Python (FastAPI) backend + React (Vite) frontend.** This document is preserved for the side-by-side comparison that produced the decision. The authoritative ADR is [`adr/0001-architecture-hexagonal.md`](../adr/0001-architecture-hexagonal.md). **Streamlit / Gradio / LangChain / LlamaIndex are explicitly out — do not reintroduce them.**
 
-This document evaluates the technological path for **FitSci - Evaluator**, comparing the prior MVP stack against the chosen Python-centric alternative.
+This document evaluates the technological path for **FitSci - Evaluator**, comparing the React + FastAPI hybrid stack against Python-only UI alternatives.
 
 ---
 
@@ -10,12 +10,12 @@ This document evaluates the technological path for **FitSci - Evaluator**, compa
 
 | Feature | React Frontend (Vite) — **chosen** | Streamlit |
 | :--- | :--- | :--- |
-| **Visual quality** | **Elite.** Custom Bio-Signal aesthetic, CRT effects, neon glows. | Standard "data science" look; Bio-Signal vibe is impractical. |
-| **Interactivity** | High. Smooth animations (Framer Motion), complex grids, radial gauges. | Moderate. Mostly linear/column layouts; limited custom components. |
-| **Dev speed** | Slow (manual state + styling). | Fast (Python-only UI). |
+| **Visual quality** | **Elite.** Full freedom for a brand-new custom UI crafted with `.skills/taste-skill`. | Standard "data science" look; custom design identity is impractical. |
+| **Interactivity** | High. Rich custom layouts, charts, responsive interactions, and stateful flows. | Moderate. Mostly linear/column layouts; limited custom components. |
+| **Dev speed** | Moderate (explicit state + styling). | Fast (Python-only UI). |
 | **Hackathon impact** | **High.** Judges respond to polished, distinctive UIs. | Moderate. Reads as a prototype. |
 
-**Verdict:** since the React Bio-Signal codebase already exists and is the project's strongest visual asset, switching to Streamlit would be a downgrade for *Gemma 4 Good* presentation. **React stays.**
+**Verdict:** building a custom React (Vite + TypeScript) frontend from scratch with `.skills/taste-skill` delivers far stronger presentation and interactivity for *Gemma 4 Good* than Streamlit or Gradio. **React stays.**
 
 ---
 
@@ -38,7 +38,7 @@ A **headless architecture**:
 
 ### Why this path
 
-1. **Don't throw away the gold.** The Bio-Signal UI is a major hackathon asset.
+1. **Custom visual craft.** A brand-new React (Vite + TypeScript) frontend built with `.skills/taste-skill` is a major hackathon asset.
 2. **Logic where it belongs.** Python is the industry standard for LLM orchestration.
 3. **The 5-line LLM swap is real.** Switching from local Gemma (Ollama) to cloud Gemma (Vertex AI) means swapping `GemmaOllamaAdapter` for `GemmaVertexAIAdapter` in the composition root — see [`audit-gemma4-selection.md §3`](../audit/before-phase-0/audit-gemma4-selection.md).
 
@@ -59,8 +59,8 @@ Real `PMCAdapter` + real `GemmaOllamaAdapter` + benchmark fixtures. **No mock da
 
 **Schema-freeze gate** between Phase 2 and Phase 3 — the `Study` schema becomes the immutable v1 contract.
 
-### Phase 3 — Bio-Signal Dashboard (React migration, 2 days)
-Codegen'd types from `/openapi.json`; mocks replaced with live calls; loading/empty/error states implemented; visual parity with the legacy app.
+### Phase 3 — Frontend Dashboard (2 days)
+Brand-new custom React (Vite + TypeScript) frontend built from scratch with `.skills/taste-skill`; codegen'd types from `/openapi.json`; live API integration; cohesive loading, empty, and error states.
 
 ### Phase 4 — Fine-tuning + Feature Extensions (post-hackathon, 2–4 weeks)
 Gemma 4 12B QLoRA on a 5–10k curated dataset, deployed behind a `RoutingEvaluatorAdapter` for canary rollout. Six Gemma feature extensions (lay translator, p-hacking sniffer, comparator, myth-buster, citation triage, co-pilot). Full design in [`audit-finetuning-pipeline.md`](../audit/before-phase-0/audit-finetuning-pipeline.md) and [`audit-gemma4-features.md`](../audit/before-phase-0/audit-gemma4-features.md).
@@ -69,9 +69,9 @@ Gemma 4 12B QLoRA on a 5–10k curated dataset, deployed behind a `RoutingEvalua
 
 ## Conclusion
 
-* **Streamlit is out.** It would kill the Bio-Signal identity.
+* **Streamlit is out.** It limits visual craft and interactivity.
 * **The backend is FastAPI + Pydantic.** Hexagonal architecture isolates Gemma, the database, and the UI.
-* **The frontend is the existing React (Vite) Bio-Signal app**, fed by a codegen'd typed client.
+* **The frontend is a brand-new React (Vite + TypeScript) app** built from scratch with `.skills/taste-skill`, fed by a codegen'd typed client.
 * **No agent frameworks.** Plain prompt-chaining inside `adapters/ai/` until a workload demonstrably needs more.
 
 This gives us: scientific power + visual impact + maintainable seams.

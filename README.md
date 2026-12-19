@@ -63,7 +63,7 @@ The full plan with measurable Definitions of Done, time-boxes, cross-cutting con
 | **1 — Core Scientist (CLI)** | Real Ingestor + real Gemma + Judge end-to-end on 5 benchmark PMCIDs; **no mock data** | ✅ done | 3 days |
 | **2 — Bridge (FastAPI)** | Versioned `/api/v1/`, idempotent `POST /evaluate` with job IDs, Postgres + Alembic, OpenAPI snapshot | ⏳ | 2 days |
 | **Schema-freeze gate** | `Study` model becomes immutable v1 contract | ⏳ | — |
-| **3 — Bio-Signal Dashboard** | React migration onto codegen'd typed client; visual parity with legacy app | ⏳ | 2 days |
+| **3 — Frontend Dashboard** | Brand-new custom React (Vite + TypeScript) frontend built from scratch with `.skills/taste-skill`, wired to codegen'd typed client | ⏳ | 2 days |
 | **4 — Fine-tuning + features** | QLoRA on Gemma 4 12B + 6 feature extensions (lay translator, p-hack sniffer, comparator, myth-buster, citation triage, co-pilot) | 📦 deferred | 2–4 weeks |
 
 ## 6. Local usage
@@ -144,7 +144,7 @@ From the repository root, opt in once per clone:
 git config core.hooksPath .githooks
 ```
 
-The pre-commit hook blocks commits that change `backend/src/domain/services/scoring.py` without updating `docs/scoring_basis.md` in the same commit.
+The pre-commit hook blocks commits that change `backend/src/domain/services/scoring.py` without updating `docs/other/scoring_basis.md` in the same commit.
 
 ### Console script
 
@@ -160,7 +160,7 @@ uv run fitsci-evaluate PMC12345
 |---|---|---|
 | Architecture | Hexagonal (Ports & Adapters) | [ADR-0001](./docs/adr/0001-architecture-hexagonal.md) |
 | Backend | Python 3.11+ / FastAPI / Pydantic v2 | [ADR-0001](./docs/adr/0001-architecture-hexagonal.md) |
-| Frontend | React (Vite + TypeScript) — Bio-Signal aesthetic | — |
+| Frontend | React (Vite + TypeScript) — brand-new custom UI (built with `.skills/taste-skill`) | — |
 | LLM (production extraction) | Gemma 4 12B Q4_K_M via Ollama / Vertex AI | [ADR-0004](./docs/adr/0004-gemma4-12b-q4km.md) |
 | LLM (CI / dev / lightweight features) | Gemma 4 4B Q4_K_M via Ollama | [ADR-0004](./docs/adr/0004-gemma4-12b-q4km.md) |
 | Database | PostgreSQL 16+ with JSONB-first schema | [ADR-0003](./docs/adr/0003-database-postgres-jsonb.md) |
