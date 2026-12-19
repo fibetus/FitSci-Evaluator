@@ -102,3 +102,68 @@ async def test_search_empty_query_returns_empty_list() -> None:
         results = await adapter.search("   ")
 
     assert results == []
+
+
+@pytest.mark.anyio
+async def test_fetch_by_id_does_not_cache_invalid_xml(tmp_path: Path) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"<broken><xml")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        adapter = PMCAdapter(client=client, cache_dir=tmp_path)
+        with pytest.raises(IngestionError):
+            await adapter.fetch_by_id("PMC12345")
+
+    assert not (tmp_path / "PMC12345.xml").exists()
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+@pytest.mark.anyio
+async def test_fetch_by_id_retryable_flags_and_api_key(tmp_path: Path) -> None:
+    seen_key: str | None = None
+
+    def handler_503(request: httpx.Request) -> httpx.Response:
+        nonlocal seen_key
+        seen_key = request.url.params.get("api_key")
+        return httpx.Response(503, content=b"unavailable")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler_503)) as client:
+        adapter = PMCAdapter(client=client, cache_dir=tmp_path, api_key="secret-test-key")
+        with pytest.raises(IngestionError) as exc_503:
+            await adapter.fetch_by_id("PMC12345")
+    assert seen_key == "secret-test-key"
+    assert exc_503.value.retryable is True
+
+    def handler_404(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, content=b"not found")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler_404)) as client:
+        adapter = PMCAdapter(client=client, cache_dir=tmp_path)
+        with pytest.raises(IngestionError) as exc_404:
+            await adapter.fetch_by_id("PMC12345")
+    assert exc_404.value.retryable is False
+
+
+@pytest.mark.anyio
+async def test_fetch_by_id_deduplicates_nested_paragraphs(tmp_path: Path) -> None:
+    xml = b"""
+    <article><body>
+      <sec><title>Methods and Results</title><p>Shared paragraph.</p></sec>
+    </body></article>
+    """
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=xml)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        adapter = PMCAdapter(client=client, cache_dir=tmp_path)
+        text = await adapter.fetch_by_id("PMC54321")
+
+    assert text.count("Shared paragraph.") == 1
+
+
+@pytest.mark.anyio
+async def test_fetch_by_id_rejects_invalid_pmcid(tmp_path: Path) -> None:
+    adapter = PMCAdapter(cache_dir=tmp_path)
+    with pytest.raises(IngestionError, match="Invalid PMCID"):
+        await adapter.fetch_by_id("not-a-pmcid")

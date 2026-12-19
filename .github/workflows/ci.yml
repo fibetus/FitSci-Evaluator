@@ -29,7 +29,7 @@ jobs:
         run: uv sync --frozen
 
       - name: Test
-        run: uv run pytest --cov --cov-report=term-missing -m "not integration"
+        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=68 -m "not integration"
 
       - name: Coverage gate (scoring.py)
         run: uv run pytest tests/test_scoring.py --cov=src.domain.services.scoring --cov-report=term-missing --cov-fail-under=90
@@ -39,3 +39,29 @@ jobs:
 
       - name: Mypy
         run: uv run mypy --strict src
+
+  backend-integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.10.11"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Integration tests
+        env:
+          FITSCI_INTEGRATION: "1"
+        run: uv run pytest -m integration

@@ -129,3 +129,8 @@ async def test_evaluate_end_to_end_via_worker_path(api_client: TestClient) -> No
     assert body["status"] == "succeeded"
     assert body["study"] is not None
     assert body["study"]["id"] == "PMC1"
+
+
+def test_post_evaluate_rejects_invalid_pmcid(api_client: TestClient) -> None:
+    response = api_client.post("/api/v1/evaluate", json={"pmc_id": "invalid"})
+    assert response.status_code == 422

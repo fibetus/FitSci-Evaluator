@@ -3,12 +3,13 @@ from __future__ import annotations
 from typing import Protocol, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ....application.use_cases.get_job import GetJobUseCase, JobWithStudy
 from ....application.use_cases.submit_evaluation import SubmitEvaluationUseCase
-from ....domain.errors import JobNotFoundError, QueueError, RepositoryError
+from ....domain.errors import JobNotFoundError, QueueError, RepositoryError, ValidationError
 from ....domain.models.study import Study
+from ....domain.services.pmc_id import normalize_pmc_id
 
 router = APIRouter(prefix="/api/v1")
 
@@ -20,6 +21,11 @@ class ApiContainer(Protocol):
 
 class EvaluateRequest(BaseModel):
     pmc_id: str = Field(..., min_length=1, examples=["PMC12345"])
+
+    @field_validator("pmc_id")
+    @classmethod
+    def _validate_pmc_id(cls, value: str) -> str:
+        return normalize_pmc_id(value)
 
 
 class EvaluateResponse(BaseModel):
@@ -48,6 +54,8 @@ async def submit_evaluation(
     use_case: SubmitEvaluationUseCase = container.submit_evaluation
     try:
         job = await use_case.execute(body.pmc_id)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (RepositoryError, QueueError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

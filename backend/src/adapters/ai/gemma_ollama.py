@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -12,6 +13,16 @@ from ...domain.models.extraction import ExtractionResult
 from ...domain.ports.logger import LoggerPort, NullLogger
 
 _DEFAULT_MAX_INPUT_CHARS = 24_000
+_DEFAULT_NUM_CTX = 16_384
+_PAPER_CLOSE_RE = re.compile(r"</\s*paper\s*>", flags=re.IGNORECASE)
+
+
+def _is_retryable_http_error(exc: httpx.HTTPError) -> bool:
+    if isinstance(exc, (httpx.TimeoutException, httpx.NetworkError)):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code >= 500 or exc.response.status_code == 429
+    return False
 
 
 class GemmaOllamaAdapter:
@@ -23,6 +34,7 @@ class GemmaOllamaAdapter:
         model_tag: Optional[str] = None,
         logger: LoggerPort | None = None,
         max_input_chars: int = _DEFAULT_MAX_INPUT_CHARS,
+        num_ctx: int = _DEFAULT_NUM_CTX,
     ) -> None:
         self.base_url: str = (
             base_url or os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
@@ -31,6 +43,7 @@ class GemmaOllamaAdapter:
         self.prompt_template = self._load_prompt_template()
         self._logger = logger or NullLogger()
         self.max_input_chars = max_input_chars
+        self.num_ctx = num_ctx
         self._last_llm_response: dict[str, Any] | None = None
 
     @property
@@ -42,7 +55,7 @@ class GemmaOllamaAdapter:
         return prompt_path.read_text(encoding="utf-8")
 
     def _prepare_prompt(self, text: str) -> str:
-        safe_text = text.replace("</paper>", "<escaped_paper_close>")
+        safe_text = _PAPER_CLOSE_RE.sub("<escaped_paper_close>", text)
         if len(safe_text) > self.max_input_chars:
             original_len = len(safe_text)
             safe_text = safe_text[: self.max_input_chars]
@@ -53,15 +66,16 @@ class GemmaOllamaAdapter:
                 port="EvaluatorPort",
                 adapter="GemmaOllamaAdapter",
             )
-        return f"{self.prompt_template}\n\n<paper>\n{safe_text}\n</paper>"
+        return f"<paper>\n{safe_text}\n</paper>"
 
     async def _generate(self, prompt: str) -> tuple[str, dict[str, Any]]:
         payload = {
             "model": self.model_tag,
+            "system": self.prompt_template,
             "prompt": prompt,
             "format": "json",
             "stream": False,
-            "options": {"temperature": 0.1},
+            "options": {"temperature": 0.1, "num_ctx": self.num_ctx},
         }
         started = time.perf_counter()
         try:
@@ -88,7 +102,10 @@ class GemmaOllamaAdapter:
                 port="EvaluatorPort",
                 adapter="GemmaOllamaAdapter",
             )
-            raise ExtractionError(f"Ollama API request failed: {exc}") from exc
+            raise ExtractionError(
+                f"Ollama API request failed: {exc}",
+                retryable=_is_retryable_http_error(exc),
+            ) from exc
         except json.JSONDecodeError as exc:
             duration_ms = int((time.perf_counter() - started) * 1000)
             self._logger.error(
@@ -114,6 +131,7 @@ class GemmaOllamaAdapter:
             raise ExtractionError(f"Schema validation failed: {exc}") from exc
 
     async def evaluate_text(self, text: str) -> ExtractionResult:
+        self._last_llm_response = None
         prompt = self._prepare_prompt(text)
         result_text, data = await self._generate(prompt)
         self._last_llm_response = {**data, "retried": False}
@@ -121,16 +139,19 @@ class GemmaOllamaAdapter:
         try:
             return self._parse_extraction(result_text)
         except (ValidationError, ExtractionError) as exc:
-            error_details = str(exc)
+            error_details = str(exc)[:1500]
             retry_prompt = (
                 f"{prompt}\n\nThe previous attempt produced invalid JSON or schema violations.\n"
                 f"Please fix the validation errors and return only valid JSON:\n{error_details}"
-                f"\n\nPrevious invalid output:\n{result_text}"
+                f"\n\nPrevious invalid output:\n{result_text[:2000]}"
             )
             try:
                 result_text_retry, retry_data = await self._generate(retry_prompt)
             except ExtractionError as retry_exc:
-                raise ExtractionError(f"Failed during retry extraction: {retry_exc}") from retry_exc
+                raise ExtractionError(
+                    f"Failed during retry extraction: {retry_exc}",
+                    retryable=retry_exc.retryable,
+                ) from retry_exc
 
             self._last_llm_response = {**retry_data, "retried": True}
             try:

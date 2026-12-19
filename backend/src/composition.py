@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -28,12 +29,37 @@ from .domain.ports.logger import LoggerPort
 from .domain.ports.metrics import MetricsPort
 
 
+def build_evaluator(
+    *,
+    logger: LoggerPort,
+    metrics: MetricsPort,
+    base_url: str | None = None,
+    model_tag: str | None = None,
+) -> EvaluatorPort:
+    base = GemmaOllamaAdapter(base_url=base_url, model_tag=model_tag, logger=logger)
+    prompt_hash = hashlib.sha256(base.prompt_template.encode()).hexdigest()[:16]
+    metered: EvaluatorPort = MeteredEvaluator(
+        base,
+        metrics=metrics,
+        model=base.model_tag,
+    )
+    return CachedEvaluator(
+        metered,
+        InMemoryCache(),
+        model_tag=base.model_tag,
+        prompt_hash=prompt_hash,
+    )
+
+
 class AppContainer:
     def __init__(self, settings: Settings, *, correlation_id: str | None = None) -> None:
         self.settings = settings
         self.engine: AsyncEngine = create_engine(settings)
         self.session_factory: async_sessionmaker[AsyncSession] = create_session_factory(self.engine)
-        self.logger: LoggerPort = ConsoleLogger(correlation_id=correlation_id or "app")
+        self.logger: LoggerPort = ConsoleLogger(
+            level=settings.log_level,
+            correlation_id=correlation_id or "app",
+        )
         self.clock = SystemClock()
         self.metrics: MetricsPort = JsonlMetrics()
         self.study_repository = PostgresStudyRepository(self.session_factory, logger=self.logger)
@@ -43,8 +69,13 @@ class AppContainer:
             queue_name=settings.rabbitmq_evaluation_queue,
             logger=self.logger,
         )
-        self.ingestor = PMCAdapter(logger=self.logger)
-        self.evaluator = self._build_evaluator()
+        self.ingestor = PMCAdapter(api_key=settings.ncbi_api_key, logger=self.logger)
+        self.evaluator = build_evaluator(
+            logger=self.logger,
+            metrics=self.metrics,
+            base_url=settings.ollama_base_url,
+            model_tag=settings.gemma_model_tag,
+        )
         self.evaluate_study = EvaluateStudyUseCase(
             ingestor=self.ingestor,
             evaluator=self.evaluator,
@@ -69,19 +100,6 @@ class AppContainer:
             jobs=self.job_repository,
             clock=self.clock,
             logger=self.logger,
-        )
-
-    def _build_evaluator(self) -> EvaluatorPort:
-        base = GemmaOllamaAdapter(logger=self.logger)
-        metered: EvaluatorPort = MeteredEvaluator(
-            base,
-            metrics=self.metrics,
-            model=base.model_tag,
-        )
-        return CachedEvaluator(
-            metered,
-            InMemoryCache(),
-            model_tag=base.model_tag,
         )
 
     async def startup(self) -> None:

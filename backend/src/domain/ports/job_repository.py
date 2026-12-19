@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Protocol
 
 from ..models.job import EvaluationJob, JobStatus
@@ -15,7 +15,7 @@ class JobRepositoryPort(Protocol):
         self,
         pmc_id: str,
         *,
-        within: timedelta,
+        since: datetime,
     ) -> EvaluationJob | None:
         ...
 

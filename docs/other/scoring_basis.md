@@ -11,8 +11,9 @@ Source of truth used to compile this file:
 
 ### 1) Study Type
 - `meta-analysis`: +5
-- double-blind + placebo-controlled: +4
-- single double-blind OR `rct_crossover`: +3
+- `rct*` + double-blind + placebo-controlled: +4
+- `rct*` + (double-blind OR `rct_crossover`): +3
+- `rct`: +2
 - `cohort_prospective` with `sample_size > 100`: +2
 - `review_narrative`: +1
 
@@ -62,7 +63,7 @@ Quality tier thresholds:
 1. `base_score = (score / 14) * 100`
 2. multiplier:
    - `meta-analysis`: `1.0`
-   - double-blind + placebo: `0.85`
+   - `rct*` + double-blind + placebo-controlled: `0.85`
    - any `rct*`: `0.75`
    - otherwise: `0.5`
 3. bonuses:

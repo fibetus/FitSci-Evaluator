@@ -29,35 +29,35 @@ class MeteredEvaluator:
         self._metrics = metrics
         self._model = model
 
-    async def evaluate_text(self, text: str) -> ExtractionResult:
-        started = time.perf_counter()
-        retried = False
-        try:
-            result = await self._inner.evaluate_text(text)
-        except Exception:
-            latency_ms = int((time.perf_counter() - started) * 1000)
-            self._metrics.record_llm_call(
-                model=self._model,
-                prompt_tokens=0,
-                completion_tokens=0,
-                latency_ms=latency_ms,
-                schema_ok=False,
-                retried=retried,
-            )
-            raise
-
-        latency_ms = int((time.perf_counter() - started) * 1000)
+    def _record(self, *, latency_ms: int, schema_ok: bool) -> None:
         llm_data: dict[str, Any] = {}
         if isinstance(self._inner, SupportsLlmMetrics):
             llm_data = self._inner.last_llm_response or {}
-        retried = bool(llm_data.get("retried", False))
+        try:
+            self._metrics.record_llm_call(
+                model=self._model,
+                prompt_tokens=int(llm_data.get("prompt_eval_count", 0)),
+                completion_tokens=int(llm_data.get("eval_count", 0)),
+                latency_ms=latency_ms,
+                schema_ok=schema_ok,
+                retried=bool(llm_data.get("retried", False)),
+            )
+        except Exception:
+            pass
 
-        self._metrics.record_llm_call(
-            model=self._model,
-            prompt_tokens=int(llm_data.get("prompt_eval_count", 0)),
-            completion_tokens=int(llm_data.get("eval_count", 0)),
-            latency_ms=latency_ms,
+    async def evaluate_text(self, text: str) -> ExtractionResult:
+        started = time.perf_counter()
+        try:
+            result = await self._inner.evaluate_text(text)
+        except Exception:
+            self._record(
+                latency_ms=int((time.perf_counter() - started) * 1000),
+                schema_ok=False,
+            )
+            raise
+
+        self._record(
+            latency_ms=int((time.perf_counter() - started) * 1000),
             schema_ok=True,
-            retried=retried,
         )
         return result

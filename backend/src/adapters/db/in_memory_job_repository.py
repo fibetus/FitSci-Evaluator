@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
+from ...domain.errors import DuplicateActiveJobError, JobNotFoundError
 from ...domain.models.job import EvaluationJob, JobStatus
 from ...domain.ports.job_repository import JobRepositoryPort
+
+_ACTIVE_STATUSES = frozenset({"pending", "running"})
 
 
 class InMemoryJobRepository(JobRepositoryPort):
@@ -11,6 +14,14 @@ class InMemoryJobRepository(JobRepositoryPort):
         self._jobs: dict[str, EvaluationJob] = {}
 
     async def save(self, job: EvaluationJob) -> None:
+        if job.status in _ACTIVE_STATUSES:
+            for existing in self._jobs.values():
+                if (
+                    existing.pmc_id == job.pmc_id
+                    and existing.status in _ACTIVE_STATUSES
+                    and existing.id != job.id
+                ):
+                    raise DuplicateActiveJobError(f"Active job already exists for {job.pmc_id}")
         self._jobs[job.id] = job
 
     async def get_by_id(self, job_id: str) -> EvaluationJob | None:
@@ -20,13 +31,12 @@ class InMemoryJobRepository(JobRepositoryPort):
         self,
         pmc_id: str,
         *,
-        within: timedelta,
+        since: datetime,
     ) -> EvaluationJob | None:
-        cutoff = datetime.now(timezone.utc) - within
         matches = [
             job
             for job in self._jobs.values()
-            if job.pmc_id == pmc_id and job.created_at >= cutoff
+            if job.pmc_id == pmc_id and job.status != "failed" and job.created_at >= since
         ]
         if not matches:
             return None
@@ -42,7 +52,7 @@ class InMemoryJobRepository(JobRepositoryPort):
     ) -> None:
         job = self._jobs.get(job_id)
         if job is None:
-            return
+            raise JobNotFoundError(f"Job {job_id} not found")
         self._jobs[job_id] = job.model_copy(
             update={
                 "status": status,

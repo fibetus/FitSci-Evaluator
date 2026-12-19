@@ -4,9 +4,13 @@ from typing import Any
 
 from ...domain.ports.logger import LoggerPort
 
+_LEVEL_ORDER = {"DEBUG": 10, "INFO": 20, "WARNING": 30, "ERROR": 40}
+
 
 class ConsoleLogger(LoggerPort):
-    def __init__(self, **context: Any):
+    def __init__(self, *, level: str = "INFO", **context: Any) -> None:
+        self._level = level.upper()
+        self._threshold = _LEVEL_ORDER.get(self._level, _LEVEL_ORDER["INFO"])
         self._context = context
 
     def info(self, event: str, **fields: Any) -> None:
@@ -23,8 +27,10 @@ class ConsoleLogger(LoggerPort):
     def with_context(self, **fields: Any) -> "LoggerPort":
         new_context = self._context.copy()
         new_context.update(fields)
-        return ConsoleLogger(**new_context)
+        return ConsoleLogger(level=self._level, **new_context)
 
     def _log(self, level: str, event: str, **fields: Any) -> None:
+        if _LEVEL_ORDER.get(level, _LEVEL_ORDER["INFO"]) < self._threshold:
+            return
         payload = {"level": level, "event": event, **self._context, **fields}
         print(json.dumps(payload), file=sys.stderr)

@@ -6,7 +6,7 @@ from src.application.use_cases.evaluate_study import EvaluateStudyUseCase
 from src.domain.errors import (
     ExtractionError,
     IngestionError,
-    RepositoryError,
+    JobNotFoundError,
     ScoringError,
     ValidationError,
 )
@@ -24,44 +24,70 @@ class ProcessEvaluationJobUseCase:
 
     async def execute(self, job_id: str, pmc_id: str) -> None:
         log = self.logger.with_context(job_id=job_id, pmc_id=pmc_id)
-        await self.jobs.update_status(
-            job_id,
-            "running",
-            updated_at=self.clock.now(),
-        )
+        try:
+            await self.jobs.update_status(
+                job_id,
+                "running",
+                updated_at=self.clock.now(),
+            )
+        except JobNotFoundError:
+            log.warning("evaluation_job_orphaned")
+            return
         log.info("evaluation_job_running")
 
         try:
             await self.evaluate.execute(pmc_id)
         except (IngestionError, ExtractionError, ScoringError, ValidationError) as exc:
+            if exc.retryable:
+                await self._mark_pending_best_effort(job_id, log, exc)
+                raise
+            try:
+                await self.jobs.update_status(
+                    job_id,
+                    "failed",
+                    error_message=str(exc),
+                    updated_at=self.clock.now(),
+                )
+            except JobNotFoundError:
+                log.warning("evaluation_job_orphaned")
+                return
+            log.error("evaluation_job_failed", exc=exc)
+            return
+        except Exception as exc:
+            await self._mark_pending_best_effort(job_id, log, exc)
+            raise
+
+        try:
+            await self.jobs.update_status(
+                job_id,
+                "succeeded",
+                updated_at=self.clock.now(),
+            )
+        except JobNotFoundError:
+            log.warning("evaluation_job_orphaned")
+            return
+        log.info("evaluation_job_succeeded")
+
+    async def mark_exhausted(self, job_id: str, exc: Exception) -> None:
+        try:
             await self.jobs.update_status(
                 job_id,
                 "failed",
                 error_message=str(exc),
                 updated_at=self.clock.now(),
             )
-            log.error("evaluation_job_failed", exc=exc)
+        except JobNotFoundError:
             return
-        except RepositoryError as exc:
-            await self.jobs.update_status(
-                job_id,
-                "pending",
-                updated_at=self.clock.now(),
-            )
-            log.error("evaluation_job_transient_failure", exc=exc)
-            raise
-        except Exception as exc:
-            await self.jobs.update_status(
-                job_id,
-                "pending",
-                updated_at=self.clock.now(),
-            )
-            log.error("evaluation_job_transient_failure", exc=exc)
-            raise
 
-        await self.jobs.update_status(
-            job_id,
-            "succeeded",
-            updated_at=self.clock.now(),
-        )
-        log.info("evaluation_job_succeeded")
+    async def _mark_pending_best_effort(
+        self, job_id: str, log: LoggerPort, exc: Exception
+    ) -> None:
+        try:
+            await self.jobs.update_status(
+                job_id,
+                "pending",
+                updated_at=self.clock.now(),
+            )
+        except Exception as update_exc:
+            log.warning("evaluation_job_reset_pending_failed", exception=str(update_exc))
+        log.error("evaluation_job_transient_failure", exc=exc)

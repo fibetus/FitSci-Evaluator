@@ -1,6 +1,10 @@
 class FitSciError(Exception):
     """Base class for FitSci domain and application errors."""
 
+    def __init__(self, message: str = "", *, retryable: bool = False) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+
 
 class IngestionError(FitSciError):
     """Raised when an ingestor cannot fetch or parse a source document."""
@@ -20,6 +24,10 @@ class ValidationError(FitSciError):
 
 class RepositoryError(FitSciError):
     """Raised when a repository cannot persist or retrieve evaluations."""
+
+
+class DuplicateActiveJobError(RepositoryError):
+    """Raised when an active evaluation job already exists for a PMCID."""
 
 
 class ConfigurationError(FitSciError):
