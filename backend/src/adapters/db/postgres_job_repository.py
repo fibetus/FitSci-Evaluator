@@ -30,7 +30,7 @@ class PostgresJobRepository(JobRepositoryPort):
                 session.add(row)
                 await session.commit()
         except IntegrityError as exc:
-            if "uq_evaluation_jobs_active_pmc_id" in str(exc) or "pmc_id" in str(exc):
+            if "uq_evaluation_jobs_active_pmc_id" in str(exc):
                 raise DuplicateActiveJobError(
                     f"Active job already exists for {job.pmc_id}"
                 ) from exc

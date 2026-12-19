@@ -41,23 +41,31 @@ class ProcessEvaluationJobUseCase:
             if exc.retryable:
                 await self._mark_pending_best_effort(job_id, log, exc)
                 raise
-            await self.jobs.update_status(
-                job_id,
-                "failed",
-                error_message=str(exc),
-                updated_at=self.clock.now(),
-            )
+            try:
+                await self.jobs.update_status(
+                    job_id,
+                    "failed",
+                    error_message=str(exc),
+                    updated_at=self.clock.now(),
+                )
+            except JobNotFoundError:
+                log.warning("evaluation_job_orphaned")
+                return
             log.error("evaluation_job_failed", exc=exc)
             return
         except Exception as exc:
             await self._mark_pending_best_effort(job_id, log, exc)
             raise
 
-        await self.jobs.update_status(
-            job_id,
-            "succeeded",
-            updated_at=self.clock.now(),
-        )
+        try:
+            await self.jobs.update_status(
+                job_id,
+                "succeeded",
+                updated_at=self.clock.now(),
+            )
+        except JobNotFoundError:
+            log.warning("evaluation_job_orphaned")
+            return
         log.info("evaluation_job_succeeded")
 
     async def mark_exhausted(self, job_id: str, exc: Exception) -> None:
