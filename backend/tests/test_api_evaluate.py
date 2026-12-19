@@ -14,6 +14,8 @@ from src.adapters.db.in_memory_repository import InMemoryStudyRepository
 from src.adapters.system.clock import SystemClock
 from src.application.use_cases.evaluate_study import EvaluateStudyUseCase
 from src.application.use_cases.get_job import GetJobUseCase
+from src.application.use_cases.get_study import GetStudyUseCase
+from src.application.use_cases.list_studies import ListStudiesUseCase
 from src.application.use_cases.process_evaluation_job import ProcessEvaluationJobUseCase
 from src.application.use_cases.submit_evaluation import SubmitEvaluationUseCase
 from src.domain.models.extraction import ExtractionResult
@@ -51,7 +53,10 @@ class _OkEvaluator:
 class ApiTestContainer:
     submit_evaluation: SubmitEvaluationUseCase
     get_job: GetJobUseCase
+    list_studies: ListStudiesUseCase
+    get_study: GetStudyUseCase
     process_evaluation_job: ProcessEvaluationJobUseCase
+    studies: InMemoryStudyRepository
     queue: InMemoryMessageQueue
 
 
@@ -78,12 +83,15 @@ def _build_test_container() -> ApiTestContainer:
             idempotency_window=timedelta(hours=24),
         ),
         get_job=GetJobUseCase(jobs=jobs, studies=studies),
+        list_studies=ListStudiesUseCase(studies=studies),
+        get_study=GetStudyUseCase(studies=studies),
         process_evaluation_job=ProcessEvaluationJobUseCase(
             evaluate=evaluate,
             jobs=jobs,
             clock=clock,
             logger=logger,
         ),
+        studies=studies,
         queue=queue,
     )
 

@@ -21,6 +21,8 @@ from .adapters.system.clock import SystemClock
 from .adapters.system.logger import ConsoleLogger
 from .application.use_cases.evaluate_study import EvaluateStudyUseCase
 from .application.use_cases.get_job import GetJobUseCase
+from .application.use_cases.get_study import GetStudyUseCase
+from .application.use_cases.list_studies import ListStudiesUseCase
 from .application.use_cases.process_evaluation_job import ProcessEvaluationJobUseCase
 from .application.use_cases.submit_evaluation import SubmitEvaluationUseCase
 from .config import Settings
@@ -95,6 +97,8 @@ class AppContainer:
             jobs=self.job_repository,
             studies=self.study_repository,
         )
+        self.list_studies = ListStudiesUseCase(studies=self.study_repository)
+        self.get_study = GetStudyUseCase(studies=self.study_repository)
         self.process_evaluation_job = ProcessEvaluationJobUseCase(
             evaluate=self.evaluate_study,
             jobs=self.job_repository,

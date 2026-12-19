@@ -40,3 +40,7 @@ class QueueError(FitSciError):
 
 class JobNotFoundError(FitSciError):
     """Raised when a job record does not exist."""
+
+
+class StudyNotFoundError(FitSciError):
+    """Raised when a study record does not exist."""

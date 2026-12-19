@@ -1,0 +1,1073 @@
+{
+  "components": {
+    "schemas": {
+      "Delta": {
+        "properties": {
+          "effect_size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Size"
+          },
+          "effect_size_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cohens_d",
+                  "hedges_g",
+                  "OR",
+                  "SMD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Size Type"
+          },
+          "is_significant": {
+            "default": false,
+            "title": "Is Significant",
+            "type": "boolean"
+          },
+          "net_effect_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Effect Pct"
+          },
+          "p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Value"
+          },
+          "placebo_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placebo Change Pct"
+          },
+          "test_group_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Group Change Pct"
+          }
+        },
+        "title": "Delta",
+        "type": "object"
+      },
+      "Dosage": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "title": "Dosage",
+        "type": "object"
+      },
+      "EvaluateRequest": {
+        "properties": {
+          "pmc_id": {
+            "examples": [
+              "PMC12345"
+            ],
+            "minLength": 1,
+            "title": "Pmc Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pmc_id"
+        ],
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "EvaluateResponse": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status_url"
+        ],
+        "title": "EvaluateResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "JobResponse": {
+        "properties": {
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "pmc_id": {
+            "title": "Pmc Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "study": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Study"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "job_id",
+          "pmc_id",
+          "status"
+        ],
+        "title": "JobResponse",
+        "type": "object"
+      },
+      "Population": {
+        "properties": {
+          "age_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Range"
+          },
+          "health_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "healthy",
+                  "clinical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health Status"
+          },
+          "sex": {
+            "anyOf": [
+              {
+                "enum": [
+                  "male",
+                  "female",
+                  "mixed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
+          },
+          "training_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trained",
+                  "untrained",
+                  "sedentary",
+                  "mixed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Status"
+          }
+        },
+        "title": "Population",
+        "type": "object"
+      },
+      "ScoreBreakdown": {
+        "properties": {
+          "bias_pts": {
+            "default": 0,
+            "title": "Bias Pts",
+            "type": "integer"
+          },
+          "impact_factor_pts": {
+            "default": 0,
+            "title": "Impact Factor Pts",
+            "type": "integer"
+          },
+          "methodology_pts": {
+            "default": 0,
+            "title": "Methodology Pts",
+            "type": "integer"
+          },
+          "population_pts": {
+            "default": 0,
+            "title": "Population Pts",
+            "type": "integer"
+          },
+          "recency_pts": {
+            "default": 0,
+            "title": "Recency Pts",
+            "type": "integer"
+          },
+          "sample_size_pts": {
+            "default": 0,
+            "title": "Sample Size Pts",
+            "type": "integer"
+          },
+          "study_type_pts": {
+            "default": 0,
+            "title": "Study Type Pts",
+            "type": "integer"
+          }
+        },
+        "title": "ScoreBreakdown",
+        "type": "object"
+      },
+      "Study": {
+        "description": "Full evaluated study: Sifter extraction plus Judge-owned scoring fields.",
+        "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "citation_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Count"
+          },
+          "confidence": {
+            "default": 0,
+            "title": "Confidence",
+            "type": "integer"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "dosage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Dosage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Weeks"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/StudyFlags"
+          },
+          "funding_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Source"
+          },
+          "has_conflict_of_interest": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Conflict Of Interest"
+          },
+          "i_squared": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Squared"
+          },
+          "id": {
+            "description": "PMC ID",
+            "title": "Id",
+            "type": "string"
+          },
+          "if_source": {
+            "default": "estimated",
+            "enum": [
+              "lookup",
+              "crossref",
+              "estimated"
+            ],
+            "title": "If Source",
+            "type": "string"
+          },
+          "impact_factor": {
+            "title": "Impact Factor",
+            "type": "number"
+          },
+          "is_double_blind": {
+            "default": false,
+            "title": "Is Double Blind",
+            "type": "boolean"
+          },
+          "is_human_study": {
+            "default": true,
+            "title": "Is Human Study",
+            "type": "boolean"
+          },
+          "is_open_access": {
+            "default": false,
+            "title": "Is Open Access",
+            "type": "boolean"
+          },
+          "is_placebo_controlled": {
+            "default": false,
+            "title": "Is Placebo Controlled",
+            "type": "boolean"
+          },
+          "is_preregistered": {
+            "default": false,
+            "title": "Is Preregistered",
+            "type": "boolean"
+          },
+          "journal": {
+            "title": "Journal",
+            "type": "string"
+          },
+          "key_findings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Findings",
+            "type": "array"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          },
+          "pmc_url": {
+            "title": "Pmc Url",
+            "type": "string"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          },
+          "population": {
+            "$ref": "#/components/schemas/Population"
+          },
+          "practical_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practical Note"
+          },
+          "primary_outcome": {
+            "title": "Primary Outcome",
+            "type": "string"
+          },
+          "quality_tier": {
+            "default": "moderate",
+            "enum": [
+              "high",
+              "moderate",
+              "rejected"
+            ],
+            "title": "Quality Tier",
+            "type": "string"
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Size"
+          },
+          "score": {
+            "default": 0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "score_breakdown": {
+            "$ref": "#/components/schemas/ScoreBreakdown"
+          },
+          "scraped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scraped At"
+          },
+          "status": {
+            "default": "unclear",
+            "enum": [
+              "legal",
+              "wada_prohibited",
+              "research_only",
+              "unclear"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtopic": {
+            "title": "Subtopic",
+            "type": "string"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "summary_pl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Pl"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "hypertrophy",
+              "protein",
+              "creatine",
+              "peptides",
+              "supplements",
+              "hormones",
+              "periodization",
+              "recovery",
+              "injury"
+            ],
+            "title": "Topic",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "meta-analysis",
+              "rct",
+              "rct_double_blind",
+              "rct_crossover",
+              "cohort_prospective",
+              "review_narrative",
+              "case_study"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "pmc_url",
+          "title",
+          "authors",
+          "journal",
+          "year",
+          "impact_factor",
+          "type",
+          "topic",
+          "subtopic",
+          "primary_outcome"
+        ],
+        "title": "Study",
+        "type": "object"
+      },
+      "StudyFlags": {
+        "properties": {
+          "has_full_text": {
+            "default": true,
+            "title": "Has Full Text",
+            "type": "boolean"
+          },
+          "is_industry_funded": {
+            "default": false,
+            "title": "Is Industry Funded",
+            "type": "boolean"
+          },
+          "is_preprint": {
+            "default": false,
+            "title": "Is Preprint",
+            "type": "boolean"
+          },
+          "needs_manual_review": {
+            "default": false,
+            "title": "Needs Manual Review",
+            "type": "boolean"
+          }
+        },
+        "title": "StudyFlags",
+        "type": "object"
+      },
+      "StudyListResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Study"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count",
+          "limit",
+          "offset"
+        ],
+        "title": "StudyListResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "FitSci Evaluator",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/evaluate": {
+      "post": {
+        "operationId": "submit_evaluation_api_v1_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Evaluation"
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job"
+      }
+    },
+    "/api/v1/studies": {
+      "get": {
+        "operationId": "list_studies_api_v1_studies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hypertrophy",
+                    "protein",
+                    "creatine",
+                    "peptides",
+                    "supplements",
+                    "hormones",
+                    "periodization",
+                    "recovery",
+                    "injury"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quality_tier",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "high",
+                    "moderate",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quality Tier"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_score",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 14,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Studies"
+      }
+    },
+    "/api/v1/studies/{study_id}": {
+      "get": {
+        "operationId": "get_study_api_v1_studies__study_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Study"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Study"
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Healthz Healthz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Healthz"
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Readyz Readyz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readyz"
+      }
+    }
+  }
+}
