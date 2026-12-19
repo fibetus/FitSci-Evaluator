@@ -12,6 +12,8 @@ import asyncio
 import os
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
+from urllib.parse import quote_plus
 
 import pytest
 
@@ -22,6 +24,15 @@ pytestmark = [
         reason="Set FITSCI_INTEGRATION=1 to run end-to-end integration tests",
     ),
 ]
+
+
+def _amqp_url(rabbit: Any) -> str:
+    host = rabbit.get_container_host_ip()
+    port = rabbit.get_exposed_port(rabbit.port)
+    return (
+        f"amqp://{quote_plus(rabbit.username)}:{quote_plus(rabbit.password)}"
+        f"@{host}:{port}/{quote_plus(rabbit.vhost)}"
+    )
 
 pytest.importorskip("testcontainers.rabbitmq")
 pytest.importorskip("testcontainers.postgres")
@@ -101,7 +112,7 @@ async def test_evaluate_end_to_end_http_rabbitmq_worker_postgres() -> None:
             postgres_sync_dsn=sync_url.replace(
                 "postgresql://", "postgresql+psycopg://", 1
             ),
-            rabbitmq_url=rabbit.get_connection_url(),
+            rabbitmq_url=_amqp_url(rabbit),
             ollama_base_url="http://localhost:11434",
             gemma_model_tag="gemma4:12b-q4_k_m",
             log_level="INFO",

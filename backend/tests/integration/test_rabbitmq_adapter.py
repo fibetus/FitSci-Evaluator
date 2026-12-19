@@ -1,4 +1,6 @@
 import os
+from typing import Any
+from urllib.parse import quote_plus
 
 import pytest
 
@@ -13,6 +15,15 @@ pytestmark = [
 pytest.importorskip("testcontainers.rabbitmq")
 
 
+def _amqp_url(rabbit: Any) -> str:
+    host = rabbit.get_container_host_ip()
+    port = rabbit.get_exposed_port(rabbit.port)
+    return (
+        f"amqp://{quote_plus(rabbit.username)}:{quote_plus(rabbit.password)}"
+        f"@{host}:{port}/{quote_plus(rabbit.vhost)}"
+    )
+
+
 @pytest.mark.anyio
 async def test_rabbitmq_publish_and_consume_roundtrip() -> None:
     from testcontainers.rabbitmq import RabbitMqContainer
@@ -25,7 +36,7 @@ async def test_rabbitmq_publish_and_consume_roundtrip() -> None:
             deployment="local",
             postgres_dsn="postgresql+asyncpg://x:x@localhost/x",
             postgres_sync_dsn="postgresql+psycopg://x:x@localhost/x",
-            rabbitmq_url=rabbit.get_connection_url(),
+            rabbitmq_url=_amqp_url(rabbit),
             ollama_base_url="http://localhost:11434",
             gemma_model_tag="gemma4:12b-q4_k_m",
             log_level="INFO",
@@ -73,7 +84,7 @@ async def test_rabbitmq_requeues_on_transient_failure() -> None:
 
     with RabbitMqContainer("rabbitmq:3.13-management-alpine") as rabbit:
         adapter = RabbitMQAdapter(
-            rabbit.get_connection_url(),
+            _amqp_url(rabbit),
             queue_name="fitsci.test.requeue",
             requeue_delay_seconds=0.0,
         )
@@ -120,7 +131,7 @@ async def test_rabbitmq_drops_malformed_message_without_requeue_loop() -> None:
     from src.adapters.broker.rabbitmq_adapter import RabbitMQAdapter
 
     with RabbitMqContainer("rabbitmq:3.13-management-alpine") as rabbit:
-        url = rabbit.get_connection_url()
+        url = _amqp_url(rabbit)
         queue_name = "fitsci.test.poison"
         adapter = RabbitMQAdapter(url, queue_name=queue_name, requeue_delay_seconds=0.0)
         received: list[tuple[str, str]] = []
