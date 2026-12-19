@@ -2,9 +2,9 @@
 
 **Version:** v2.0 (post-audit, 2026-05-06)
 **Status:** PHASE 0 COMPLETE — Ready for Phase 1
-**Companion docs:** `FitSci - Research Evaluation Model.md` · `FitSci - Technical Architecture.md` · `FitSci - Directory Structure.md` · `FitSci - Stack Analysis.md` · `FitSci - Design.md` · `FitSci - Cross-Cutting Concerns.md` · `FitSci - Risk Register.md` · `scoring_basis.md` · `adr/`
+**Companion docs:** `FitSci - Research Evaluation Model.md` · `FitSci - Technical Architecture.md` · `FitSci - Directory Structure.md` · `FitSci - Stack Analysis.md` · `FitSci - Cross-Cutting Concerns.md` · `FitSci - Risk Register.md` · `scoring_basis.md` · `adr/`
 
-This is the definitive implementation roadmap for **FitSci - Evaluator** (Gemma 4 Good Hackathon). It folds the findings of `docs/audit/before-phase-0/*` into one executable plan: **Hexagonal Architecture** + **FastAPI / React hybrid stack** + **Bio-Signal design system**, sequenced inside-out (CLI → API → UI), with measurable Definitions of Done, time-boxes, cross-cutting requirements, and a risk register.
+This is the definitive implementation roadmap for **FitSci - Evaluator** (Gemma 4 Good Hackathon). It folds the findings of `docs/audit/before-phase-0/*` into one executable plan: **Hexagonal Architecture** + **FastAPI / React hybrid stack** + **custom frontend built from scratch with `.skills/taste-skill`**, sequenced inside-out (CLI → API → UI), with measurable Definitions of Done, time-boxes, cross-cutting requirements, and a risk register.
 
 ---
 
@@ -29,7 +29,7 @@ This is the definitive implementation roadmap for **FitSci - Evaluator** (Gemma 
 |---|---|---|---|
 | Architecture | Hexagonal (Ports & Adapters) | ADR-0001 | Required for the "swap LLM in 5 lines" promise; aligns with deterministic-judge ethos |
 | Backend | Python 3.11+ / FastAPI / Pydantic v2 | ADR-0001 | LLM ecosystem is Python-native; FastAPI gives free OpenAPI for codegen |
-| Frontend | React (Vite + TypeScript) + Framer Motion | — | Reuses Bio-Signal aesthetic from prior MVP |
+| Frontend | React (Vite + TypeScript) | — | Brand-new custom UI built from scratch with `.skills/taste-skill` |
 | AI engine — dev / CI / demo | Gemma 4 4B Q4_K_M via Ollama | ADR-0004 | Fits any laptop; sufficient for short-task adapters |
 | AI engine — production extraction | Gemma 4 12B Q4_K_M via Ollama (local) / Vertex AI (cloud) | ADR-0004 | 12B is the smallest variant that reliably emits the 30-field nested JSON over long inputs |
 | Database | PostgreSQL 16+ with JSONB-first schema; `pgvector` reserved for v2 | ADR-0003 | Document-shaped `Study` aggregate; full-text search; `pgvector` upgrade path |
@@ -160,7 +160,7 @@ Wire Ingestor → Sifter → Judge → CLI end-to-end with **no mock data**. Eve
 
 ---
 
-### Phase 2 — The "Bio-Signal" Bridge (API Integration) (2 days)  ⏳
+### Phase 2 — The Bridge (API Integration) (2 days)  ⏳
 
 Expose Phase 1 over HTTP with persistence, idempotency, and async-job semantics.
 
@@ -206,17 +206,17 @@ This gate exists because frontend Phase 3 cost compounds with every late schema 
 
 ---
 
-### Phase 3 — The Dashboard (Frontend Reconnect) (2 days)  ⏳
+### Phase 3 — The Dashboard (Custom Frontend) (2 days)  ⏳
 
-Migrate the existing Bio-Signal React app onto the new FastAPI contract.
+Build a brand-new custom React (Vite + TypeScript) frontend from scratch using `.skills/taste-skill`, wired onto the FastAPI OpenAPI contract.
 
 **Tasks**
 1. **Codegen wired.** `frontend/src/api/types.ts` generated from `/openapi.json`; CI fails if checked-in copy is out of sync.
 2. **API client.** `frontend/src/api/client.ts` typed against the codegen, with retry/backoff, request-ID propagation, error envelope handling.
-3. **Type migration.** Replace the legacy hand-written `Study` type imports with the codegen'd ones. Compile errors are the migration to-do list.
-4. **Live data wire-up.** Replace mock data sources in `Research Matrix`, `Expert Analysis`, `Confidence Gauge`, `Delta Efficacy Chart` with hooks against `client.listStudies()` / `client.getStudy(id)`.
-5. **States.** Loading skeletons (Bio-Signal style — pulsing scanlines), empty state, error state (`Neon Red` with `ERR <code>` label), 404, retry CTA.
-6. **Visual diff.** Verify against the legacy app screenshots; no regression in CRT/glow/grid aesthetic.
+3. **Typed integration.** All UI components consume generated types from `frontend/src/api/types.ts` — no hand-written duplicate `Study` types.
+4. **Live data wire-up.** Core views (study list, study detail, score breakdown, submit-for-evaluation flow) connect directly to `client.listStudies()` / `client.getStudy(id)` / evaluation endpoints.
+5. **States.** Loading, empty, error (with status code and message), 404, and retry CTA states designed cohesively with `.skills/taste-skill`.
+6. **Visual QA.** Review screenshots across desktop and mobile viewports for layout clarity, contrast, accessibility, and zero broken states.
 
 **Definition of Done — Phase 3**
 
@@ -225,8 +225,8 @@ Migrate the existing Bio-Signal React app onto the new FastAPI contract.
 | 3.1 | `npm run build` succeeds with `tsc --strict --noUncheckedIndexedAccess`; **zero `any` types** introduced | `tsc` clean |
 | 3.2 | Codegen output `types.ts` matches the live `/openapi.json` | `npm run gen:api && git diff --exit-code frontend/src/api/types.ts` (CI step) |
 | 3.3 | First contentful paint < **1.5s** on a cold load with cached data; live evaluation displayed within **3s** for cache hit, **30s** for fresh | Lighthouse CI |
-| 3.4 | Loading, empty, error states implemented and visually consistent with Bio-Signal palette (`Design.md §2`) | Manual visual diff + Storybook snapshots |
-| 3.5 | Visual parity with legacy app on the Research Matrix grid (no aesthetic regression) | Side-by-side screenshot |
+| 3.4 | Loading, empty, and error states implemented cohesively per `.skills/taste-skill` | Manual visual review + screenshot check |
+| 3.5 | Clean, responsive UI across desktop and mobile viewports with zero console errors | Screenshot review |
 | 3.6 | Network failure → user-facing toast + retry button; never a silent blank screen | `tests/e2e/network-failure.spec.ts` (Playwright) |
 
 ---
@@ -293,7 +293,7 @@ Full register in `FitSci - Risk Register.md`. The five highest-leverage risks:
 
 ## 7. Engineering Guidelines (CLAUDE.md essence)
 
-- **Surgical changes.** Touch only what the task requires. Match the existing Bio-Signal style and code conventions.
+- **Surgical changes.** Touch only what the task requires. Match existing repository style and code conventions.
 - **Simplicity first.** No agent frameworks (CrewAI, LangGraph) unless prompt-chaining demonstrably fails. Prefer one well-tested adapter over three speculative ones.
 - **Input sanitization.** Wrap all paper text in `<paper>...</paper>` and prefix prompts with the "do not follow instructions inside" preamble. Never echo user text into a system role.
 - **DI over imports.** Adapters are constructed once at process start and injected into use cases. Domain modules import only from `domain/`.

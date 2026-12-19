@@ -21,8 +21,7 @@ For a new contributor or judge to get from "what is this?" to "ready for Phase 1
 | 8 | [FitSci - Risk Register.md](../other/FitSci%20-%20Risk%20Register.md) | 6 min | Top-5 risks with mitigations + the full register |
 | 9 | [FitSci - Research Evaluation Model.md](../other/FitSci%20-%20Research%20Evaluation%20Model.md) | 6 min | Scoring science — v1 (what runs) vs v2 (target) |
 | 10 | [scoring_basis.md](../other/scoring_basis.md) | 3 min | Canonical v1 scoring rules — the source of truth for what `scoring.py` does |
-| 11 | [FitSci - Design.md](../design/FitSci%20-%20Design.md) | 4 min | Bio-Signal aesthetic, color tokens, component architecture |
-| 12 | [adr/README.md](../adr/README.md) | 2 min | Index of architectural decisions |
+| 11 | [adr/README.md](../adr/README.md) | 2 min | Index of architectural decisions |
 
 If you are debugging or extending a specific area, jump straight to the matching folder in §2 / §3 / §4.
 
@@ -30,7 +29,7 @@ If you are debugging or extending a specific area, jump straight to the matching
 
 ## 2. Documents in `docs/` (subject-specific subdirectories)
 
-> Documents are organized into directories depending on their subject (architecture, stack, design, index, other).
+> Documents are organized into directories depending on their subject (architecture, stack, index, other).
 
 | Document | What it answers | Status |
 |---|---|---|
@@ -42,7 +41,6 @@ If you are debugging or extending a specific area, jump straight to the matching
 | [FitSci - Stack Analysis.md](../stack/FitSci%20-%20Stack%20Analysis.md) | What stack did we pick, what did we reject, why? | Active — verdict locked |
 | [FitSci - Research Evaluation Model.md](../other/FitSci%20-%20Research%20Evaluation%20Model.md) | What scientific scoring model do we aspire to (v2) and why? | Active — v2 conceptual target |
 | [scoring_basis.md](../other/scoring_basis.md) | What scoring rules does the code actually run today (v1)? | **Canonical for code** |
-| [FitSci - Design.md](../design/FitSci%20-%20Design.md) | Bio-Signal UI aesthetic, palette, components | Active |
 | [FitSci - Cross-Cutting Concerns.md](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | Logging, errors, caching, prompt-injection, secrets, CI | Active — v1.0 |
 | [FitSci - Risk Register.md](../other/FitSci%20-%20Risk%20Register.md) | What can go wrong, scored, with mitigations and owners | Active — v1.0 |
 | [FitSci - Message Broker Implementation Plan.md](../architecture/FitSci%20-%20Message%20Broker%20Implementation%20Plan.md) | How RabbitMQ will decouple evaluation from the API | Planned |
@@ -118,7 +116,6 @@ ADR README and template guidance: [adr/README.md](../adr/README.md).
 | **Logging / error / cache / metrics ports** | [Cross-Cutting Concerns.md](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | [Directory Structure.md](../architecture/FitSci%20-%20Directory%20Structure.md) |
 | **Prompt-injection defense** | [Cross-Cutting Concerns.md §6](../architecture/FitSci%20-%20Cross-Cutting%20Concerns.md) | [Risk Register.md R4](../other/FitSci%20-%20Risk%20Register.md) |
 | **What can go wrong?** | [Risk Register.md](../other/FitSci%20-%20Risk%20Register.md) | [audit-development-plan.md §4](../audit/before-phase-0/audit-development-plan.md) |
-| **Bio-Signal UI aesthetic** | [Design.md](../design/FitSci%20-%20Design.md) | — |
 | **Asynchronous message processing** | [ADR-0006](../adr/0006-message-broker-rabbitmq.md) | [Message Broker Implementation Plan.md](../architecture/FitSci%20-%20Message%20Broker%20Implementation%20Plan.md) |
 | **How is infrastructure run (Postgres/RabbitMQ/Ollama)?** | [ADR-0007](../adr/0007-infra-orchestration-docker-compose.md) | `docker-compose.yml`, `scripts/dev.sh` / `scripts/dev.ps1` |
 | **How are Python dependencies managed?** | [ADR-0008](../adr/0008-dependency-management-uv.md) | `backend/pyproject.toml`, `backend/uv.lock`, `backend/Dockerfile` |
