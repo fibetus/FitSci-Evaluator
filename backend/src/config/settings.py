@@ -84,6 +84,14 @@ def build_rabbitmq_url(
     )
 
 
+_DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+
+
+def parse_cors_origins(raw: str | None = None) -> tuple[str, ...]:
+    source = raw if raw is not None else os.getenv("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS)
+    return tuple(origin.strip() for origin in source.split(",") if origin.strip())
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """Runtime configuration loaded from the environment."""
@@ -131,13 +139,7 @@ class Settings:
             evaluation_idempotency_hours=int(
                 os.getenv("EVALUATION_IDEMPOTENCY_HOURS", "24")
             ),
-            cors_origins=tuple(
-                origin.strip()
-                for origin in os.getenv(
-                    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-                ).split(",")
-                if origin.strip()
-            ),
+            cors_origins=parse_cors_origins(),
         )
 
 

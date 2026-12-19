@@ -9,9 +9,11 @@ import httpx
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from .adapters.api.middleware import configure_middleware
 from .adapters.api.v1.router import router as v1_router
 from .composition import AppContainer
 from .config import get_settings
+from .config.settings import parse_cors_origins
 
 
 @asynccontextmanager
@@ -30,6 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="FitSci Evaluator", version="0.1.0", lifespan=lifespan)
+configure_middleware(app, cors_origins=parse_cors_origins())
 app.include_router(v1_router)
 
 
