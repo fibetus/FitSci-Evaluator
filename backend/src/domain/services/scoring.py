@@ -22,7 +22,7 @@ class ScoringService:
 
         The breakdown may include penalties, but the published score is bounded
         to the documented 0-14 scale used by the CLI and downstream adapters.
-        Scoring basis reference: docs/scoring_basis.md.
+        Scoring basis reference: docs/other/scoring_basis.md.
         """
         breakdown = ScoreBreakdown()
         is_rct = study.type.startswith("rct")
@@ -32,9 +32,9 @@ class ScoringService:
         # 1. Study Type (Tier 1)
         if study.type == "meta-analysis":
             breakdown.study_type_pts = 5
-        elif is_double_blind and is_placebo_controlled:
+        elif is_rct and is_double_blind and is_placebo_controlled:
             breakdown.study_type_pts = 4
-        elif is_double_blind or study.type == "rct_crossover":
+        elif is_rct and (is_double_blind or study.type == "rct_crossover"):
             breakdown.study_type_pts = 3
         elif is_rct:
             breakdown.study_type_pts = 2
@@ -120,7 +120,7 @@ class ScoringService:
         multiplier = 0.5
         if study.type == "meta-analysis":
             multiplier = 1.0
-        elif is_double_blind and is_placebo_controlled:
+        elif is_rct and is_double_blind and is_placebo_controlled:
             multiplier = 0.85
         elif is_rct:
             multiplier = 0.75

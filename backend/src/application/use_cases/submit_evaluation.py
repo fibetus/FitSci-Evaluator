@@ -2,14 +2,20 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
-from src.domain.errors import QueueError, RepositoryError
+from src.domain.errors import (
+    DuplicateActiveJobError,
+    QueueError,
+    RepositoryError,
+    ValidationError,
+)
 from src.domain.models.job import EvaluationJob
 from src.domain.ports.clock import ClockPort
 from src.domain.ports.job_repository import JobRepositoryPort
 from src.domain.ports.logger import LoggerPort
 from src.domain.ports.message_queue import MessageQueuePort
+from src.domain.services.pmc_id import normalize_pmc_id
 
 
 @dataclass(frozen=True)
@@ -21,19 +27,31 @@ class SubmitEvaluationUseCase:
     idempotency_window: timedelta = timedelta(hours=24)
 
     async def execute(self, pmc_id: str) -> EvaluationJob:
+        try:
+            pmc_id = normalize_pmc_id(pmc_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
         log = self.logger.with_context(pmc_id=pmc_id)
-        existing = await self.jobs.find_recent_by_pmc_id(
-            pmc_id,
-            within=self.idempotency_window,
-        )
-        if existing is not None and existing.status != "failed":
+        now = self.clock.now()
+        since = now - self.idempotency_window
+        existing = await self.jobs.find_recent_by_pmc_id(pmc_id, since=since)
+        if existing is not None:
             log.info("evaluation_job_idempotent_hit", job_id=existing.id)
             return existing
 
-        now = self.clock.now()
         job = EvaluationJob.new(job_id=uuid.uuid4().hex, pmc_id=pmc_id, now=now)
         try:
             await self.jobs.save(job)
+        except DuplicateActiveJobError:
+            active = await self.jobs.find_recent_by_pmc_id(
+                pmc_id,
+                since=datetime.min.replace(tzinfo=timezone.utc),
+            )
+            if active is not None:
+                log.info("evaluation_job_idempotent_hit", job_id=active.id)
+                return active
+            raise
         except RepositoryError:
             log.error("evaluation_job_save_failed", job_id=job.id)
             raise

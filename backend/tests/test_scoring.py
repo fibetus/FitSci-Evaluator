@@ -304,3 +304,45 @@ def test_rigor_index_case_study_study_type_points() -> None:
     )
     scored = ScoringService.calculate_rigor_index(study)
     assert scored.score_breakdown.study_type_pts == 0
+
+
+def test_rigor_index_non_rct_double_blind_placebo_not_scored_as_rct() -> None:
+    study = Study(
+        id="PMC603",
+        pmc_url="https://example.com",
+        title="Cohort claiming blinding",
+        authors=["Author Z"],
+        journal="Sports Med",
+        year=2024,
+        impact_factor=6.0,
+        type="cohort_prospective",
+        is_double_blind=True,
+        is_placebo_controlled=True,
+        topic="protein",
+        subtopic="timing",
+        sample_size=150,
+        primary_outcome="Strength",
+    )
+    scored = ScoringService.calculate_rigor_index(study)
+    assert scored.score_breakdown.study_type_pts == 2
+    expected_conf = int(min(100, max(0, (scored.score / 14) * 100 * 0.5)))
+    assert scored.confidence == expected_conf
+
+
+def test_rigor_index_plain_rct_gets_two_study_type_pts() -> None:
+    study = Study(
+        id="PMC604",
+        pmc_url="https://example.com",
+        title="Open-label RCT",
+        authors=["Author W"],
+        journal="Sports Med",
+        year=2024,
+        impact_factor=5.0,
+        type="rct",
+        topic="creatine",
+        subtopic="dose",
+        sample_size=60,
+        primary_outcome="Strength",
+    )
+    scored = ScoringService.calculate_rigor_index(study)
+    assert scored.score_breakdown.study_type_pts == 2

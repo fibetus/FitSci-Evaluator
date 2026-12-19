@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ...domain.errors import RepositoryError
+from ...domain.errors import DuplicateActiveJobError, JobNotFoundError, RepositoryError
 from ...domain.models.job import EvaluationJob, JobStatus
 from ...domain.ports.job_repository import JobRepositoryPort
 from .postgres_models import EvaluationJobRow
@@ -29,6 +29,12 @@ class PostgresJobRepository(JobRepositoryPort):
             async with self._session_factory() as session:
                 session.add(row)
                 await session.commit()
+        except IntegrityError as exc:
+            if "uq_evaluation_jobs_active_pmc_id" in str(exc) or "pmc_id" in str(exc):
+                raise DuplicateActiveJobError(
+                    f"Active job already exists for {job.pmc_id}"
+                ) from exc
+            raise RepositoryError(f"Failed to save job {job.id}") from exc
         except SQLAlchemyError as exc:
             raise RepositoryError(f"Failed to save job {job.id}") from exc
 
@@ -46,13 +52,13 @@ class PostgresJobRepository(JobRepositoryPort):
         self,
         pmc_id: str,
         *,
-        within: timedelta,
+        since: datetime,
     ) -> EvaluationJob | None:
-        cutoff = datetime.now(timezone.utc) - within
         stmt = (
             select(EvaluationJobRow)
             .where(EvaluationJobRow.pmc_id == pmc_id)
-            .where(EvaluationJobRow.created_at >= cutoff)
+            .where(EvaluationJobRow.status != "failed")
+            .where(EvaluationJobRow.created_at >= since)
             .order_by(EvaluationJobRow.created_at.desc())
             .limit(1)
         )
@@ -83,9 +89,11 @@ class PostgresJobRepository(JobRepositoryPort):
             async with self._session_factory() as session:
                 existing = await session.get(EvaluationJobRow, job_id)
                 if existing is None:
-                    raise RepositoryError(f"Job {job_id} not found")
+                    raise JobNotFoundError(f"Job {job_id} not found")
                 await session.execute(stmt)
                 await session.commit()
+        except JobNotFoundError:
+            raise
         except SQLAlchemyError as exc:
             raise RepositoryError(f"Failed to update job {job_id}") from exc
 

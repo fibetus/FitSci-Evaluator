@@ -99,6 +99,7 @@ class Settings:
     ncbi_api_key: str | None
     rabbitmq_evaluation_queue: str
     evaluation_idempotency_hours: int
+    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -129,6 +130,13 @@ class Settings:
             ),
             evaluation_idempotency_hours=int(
                 os.getenv("EVALUATION_IDEMPOTENCY_HOURS", "24")
+            ),
+            cors_origins=tuple(
+                origin.strip()
+                for origin in os.getenv(
+                    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+                ).split(",")
+                if origin.strip()
             ),
         )
 

@@ -3,11 +3,7 @@ import asyncio
 import sys
 import uuid
 
-from ..adapters.ai.cached_evaluator import CachedEvaluator
-from ..adapters.ai.gemma_ollama import GemmaOllamaAdapter
-from ..adapters.ai.metered_evaluator import MeteredEvaluator
 from ..adapters.ai.mock import MockEvaluatorAdapter
-from ..adapters.cache.in_memory_cache import InMemoryCache
 from ..adapters.db.in_memory_repository import InMemoryStudyRepository
 from ..adapters.metrics.jsonl_metrics import JsonlMetrics
 from ..adapters.scrapers.mock_ingestor import MockIngestorAdapter
@@ -15,21 +11,10 @@ from ..adapters.scrapers.pmc import PMCAdapter
 from ..adapters.system.clock import SystemClock
 from ..adapters.system.logger import ConsoleLogger
 from ..application.use_cases.evaluate_study import EvaluateStudyUseCase
+from ..composition import build_evaluator
 from ..domain.ports.evaluator import EvaluatorPort
 from ..domain.ports.ingestor import IngestorPort
-from ..domain.ports.logger import LoggerPort
-from ..domain.ports.metrics import MetricsPort
 from ..domain.services.scoring import ScoringService
-
-
-def _build_evaluator(*, logger: LoggerPort, metrics: MetricsPort) -> EvaluatorPort:
-    base = GemmaOllamaAdapter(logger=logger)
-    metered: EvaluatorPort = MeteredEvaluator(base, metrics=metrics, model=base.model_tag)
-    return CachedEvaluator(
-        metered,
-        InMemoryCache(),
-        model_tag=base.model_tag,
-    )
 
 
 async def async_main() -> None:
@@ -57,7 +42,7 @@ async def async_main() -> None:
         evaluator = MockEvaluatorAdapter()
     else:
         ingestor = PMCAdapter(logger=logger)
-        evaluator = _build_evaluator(logger=logger, metrics=metrics)
+        evaluator = build_evaluator(logger=logger, metrics=metrics)
 
     use_case = EvaluateStudyUseCase(
         ingestor=ingestor,

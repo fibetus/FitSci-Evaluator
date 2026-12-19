@@ -7,6 +7,7 @@ from src.domain.errors import (
     IngestionError,
     RepositoryError,
     ScoringError,
+    ValidationError,
 )
 from src.domain.models.study import Study
 from src.domain.ports.clock import ClockPort
@@ -15,6 +16,7 @@ from src.domain.ports.ingestor import IngestorPort
 from src.domain.ports.logger import LoggerPort
 from src.domain.ports.metrics import MetricsPort
 from src.domain.ports.repository import RepositoryPort
+from src.domain.services.pmc_id import normalize_pmc_id
 from src.domain.services.scoring import ScoringService
 
 
@@ -34,6 +36,10 @@ class EvaluateStudyUseCase:
         Wires Ingestor -> Evaluator -> Scorer -> Repository.
         """
         started = time.perf_counter()
+        try:
+            study_id = normalize_pmc_id(study_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
         log = self.logger.with_context(study_id=study_id)
         log.info("evaluation_started")
 

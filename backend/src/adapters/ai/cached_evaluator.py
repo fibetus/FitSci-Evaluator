@@ -8,7 +8,7 @@ from src.domain.ports.evaluator import EvaluatorPort
 
 
 class CachedEvaluator:
-    """Decorator: caches LLM JSON responses keyed by model tag + input text."""
+    """Decorator: caches LLM JSON responses keyed by model tag + prompt hash + input text."""
 
     def __init__(
         self,
@@ -16,16 +16,18 @@ class CachedEvaluator:
         cache: CachePort,
         *,
         model_tag: str,
+        prompt_hash: str = "",
         ttl_seconds: int = 86_400,
     ) -> None:
         self._inner = inner
         self._cache = cache
         self._model_tag = model_tag
+        self._prompt_hash = prompt_hash
         self._ttl_seconds = ttl_seconds
 
     def _cache_key(self, text: str) -> str:
-        prompt_hash = hashlib.sha256(text.encode()).hexdigest()
-        material = f"{self._model_tag}:{prompt_hash}".encode()
+        text_hash = hashlib.sha256(text.encode()).hexdigest()
+        material = f"{self._model_tag}:{self._prompt_hash}:{text_hash}".encode()
         return hashlib.sha256(material).hexdigest()
 
     async def evaluate_text(self, text: str) -> ExtractionResult:

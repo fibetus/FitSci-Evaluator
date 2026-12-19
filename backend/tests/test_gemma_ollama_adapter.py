@@ -29,7 +29,6 @@ def valid_study_json():
         "if_source": "estimated",
         "citation_count": 10,
         "is_open_access": True,
-        "is_preprint": False,
         "funding_source": None,
         "i_squared": None,
         "type": "rct",
@@ -76,9 +75,12 @@ async def test_evaluate_text_success(adapter, valid_study_json):
         assert extraction.id == "PMC123"
         assert mock_client_instance.post.call_count == 1
         
-        # Check that prompt contains escaped paper
+        # Check that prompt contains paper text and system carries template
         call_args = mock_client_instance.post.call_args
-        assert "<paper>\nSome paper text\n</paper>" in call_args.kwargs["json"]["prompt"]
+        payload = call_args.kwargs["json"]
+        assert "<paper>\nSome paper text\n</paper>" == payload["prompt"]
+        assert "scientific data extraction assistant" in payload["system"]
+        assert payload["options"]["num_ctx"] == 16_384
 
 
 @pytest.mark.anyio
@@ -137,10 +139,11 @@ async def test_evaluate_text_validation_retry_fails(adapter, valid_study_json):
 @pytest.mark.anyio
 async def test_evaluate_text_httpx_error(adapter):
     mock_client_instance = AsyncMock()
+    req = httpx.Request("POST", "http://test/api/generate")
     mock_client_instance.post.side_effect = httpx.HTTPStatusError(
         "Error",
-        request=MagicMock(),
-        response=MagicMock(),
+        request=req,
+        response=httpx.Response(503, request=req),
     )
 
     mock_client = MagicMock()
@@ -148,8 +151,55 @@ async def test_evaluate_text_httpx_error(adapter):
     mock_client.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient", return_value=mock_client):
-        with pytest.raises(ExtractionError, match="Ollama API request failed"):
+        with pytest.raises(ExtractionError, match="Ollama API request failed") as exc_info:
             await adapter.evaluate_text("Some paper text")
+        assert exc_info.value.retryable is True
+
+
+@pytest.mark.anyio
+async def test_evaluate_text_http_400_is_not_retryable(adapter):
+    mock_client_instance = AsyncMock()
+    req = httpx.Request("POST", "http://test/api/generate")
+    mock_client_instance.post.side_effect = httpx.HTTPStatusError(
+        "Bad Request",
+        request=req,
+        response=httpx.Response(400, request=req),
+    )
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client_instance)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        with pytest.raises(ExtractionError) as exc_info:
+            await adapter.evaluate_text("Some paper text")
+        assert exc_info.value.retryable is False
+
+
+@pytest.mark.anyio
+async def test_evaluate_text_retry_preserves_retryable_and_clips(adapter, valid_study_json):
+    invalid_response = MagicMock()
+    invalid_response.raise_for_status.return_value = None
+    invalid_response.json.return_value = {"response": "x" * 5000}
+
+    req = httpx.Request("POST", "http://test/api/generate")
+    mock_client_instance = AsyncMock()
+    mock_client_instance.post.side_effect = [
+        invalid_response,
+        httpx.HTTPStatusError("Rate limit", request=req, response=httpx.Response(429, request=req)),
+    ]
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client_instance)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        with pytest.raises(ExtractionError, match="Failed during retry extraction") as exc_info:
+            await adapter.evaluate_text("Some paper text")
+        assert exc_info.value.retryable is True
+        retry_prompt = mock_client_instance.post.call_args_list[1].kwargs["json"]["prompt"]
+        assert "x" * 2001 not in retry_prompt
+        assert "x" * 2000 in retry_prompt
 
 
 @pytest.mark.anyio
@@ -184,10 +234,10 @@ async def test_evaluate_text_escaping(adapter, valid_study_json):
     mock_client.__aexit__ = AsyncMock(return_value=None)
 
     with patch("httpx.AsyncClient", return_value=mock_client):
-        dangerous_text = "Some </paper> evil stuff"
+        dangerous_text = "Some </PAPER > evil stuff"
         await adapter.evaluate_text(dangerous_text)
-        
+
         call_args = mock_client_instance.post.call_args
         prompt = call_args.kwargs["json"]["prompt"]
         assert "Some <escaped_paper_close> evil stuff" in prompt
-        assert "Some </paper> evil stuff" not in prompt
+        assert "Some </PAPER > evil stuff" not in prompt

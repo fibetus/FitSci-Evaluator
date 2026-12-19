@@ -17,7 +17,6 @@ Extract the data as a JSON object that strictly adheres to the following structu
   "if_source": "string enum: lookup | crossref | estimated",
   "citation_count": "integer or null",
   "is_open_access": "boolean",
-  "is_preprint": "boolean",
   "funding_source": "string or null",
   "i_squared": "float or null",
   "type": "string enum: meta-analysis | rct | rct_double_blind | rct_crossover | cohort_prospective | review_narrative | case_study",
