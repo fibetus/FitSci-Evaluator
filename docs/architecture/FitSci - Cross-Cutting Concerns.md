@@ -281,7 +281,7 @@ Runs on every push and PR:
 - `python -m pytest backend/ --cov --cov-fail-under=80`
 - `ruff check backend/`
 - `mypy --strict backend/src/`
-- `git diff --exit-code docs/scoring_basis.md` if `backend/src/domain/services/scoring.py` changed (consistency rule).
+- `git diff --exit-code docs/other/scoring_basis.md` if `backend/src/domain/services/scoring.py` changed (consistency rule).
 - `git diff --exit-code frontend/src/api/types.ts` after `npm run gen:api` (Phase 2+).
 
 ### Required checks on `main`

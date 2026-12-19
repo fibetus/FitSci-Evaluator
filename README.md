@@ -43,9 +43,9 @@ The Judge is **deterministic**. Gemma extracts; it never scores.
 The codebase is organized into a pure **domain core**, a thin **application** orchestration layer, and **adapters** for every external system. Decision recorded in [ADR-0001](./docs/adr/0001-architecture-hexagonal.md); full layout in [docs/architecture/FitSci - Directory Structure.md](./docs/architecture/FitSci%20-%20Directory%20Structure.md).
 
 * `backend/src/domain/` — Pydantic models (`Study`, `Population`, `Delta`, `Dosage`, `ScoreBreakdown`, `StudyFlags`), pure services (`ScoringService`), and `typing.Protocol` ports (`IngestorPort`, `EvaluatorPort`, `RepositoryPort`, `LoggerPort`, `ClockPort`).
-* `backend/src/application/use_cases/` — orchestrators (Phase 0: `EvaluateStudyUseCase` skeleton; Phase 1+ fills the workflow and adds read use cases).
-* `backend/src/adapters/` — the **only** modules permitted to import third-party SDKs: `ai/` (Gemma via Ollama / Vertex AI), `scrapers/` (PMC, PDF), `db/` (Postgres / in-memory), `api/` (FastAPI), `logging/`, `clock/`, `cache/`.
-* `backend/src/cli/` and `backend/src/main.py` — composition roots.
+* `backend/src/application/use_cases/` — orchestrators (`EvaluateStudyUseCase`, `SubmitEvaluationUseCase`, `ProcessEvaluationJobUseCase`, `GetJobUseCase`, `GetStudyUseCase`, `ListStudiesUseCase`).
+* `backend/src/adapters/` — the **only** modules permitted to import third-party SDKs: `ai/` (Gemma via Ollama), `scrapers/` (PMC E-utilities), `db/` (Postgres / in-memory), `broker/` (RabbitMQ / in-memory), `api/` (FastAPI + middleware), `system/` (logger, clock), `cache/`, `metrics/`.
+* `backend/src/composition.py`, `backend/src/cli/`, `backend/src/main.py`, and `backend/src/worker/main.py` — shared wiring and composition roots.
 
 ## 4. Scoring (v1 — what runs today)
 
@@ -61,10 +61,12 @@ The full plan with measurable Definitions of Done, time-boxes, cross-cutting con
 |---|---|---|---|
 | **0 — Foundation** | ADRs, error taxonomy, `LoggerPort`/`ClockPort`, application layer skeleton, CI bootstrap | ✅ done | 1 day |
 | **1 — Core Scientist (CLI)** | Real Ingestor + real Gemma + Judge end-to-end on 5 benchmark PMCIDs; **no mock data** | ✅ done | 3 days |
-| **2 — Bridge (FastAPI)** | Versioned `/api/v1/`, idempotent `POST /evaluate` with job IDs, Postgres + Alembic, OpenAPI snapshot | ⏳ | 2 days |
-| **Schema-freeze gate** | `Study` model becomes immutable v1 contract | ⏳ | — |
-| **3 — Frontend Dashboard** | Brand-new custom React (Vite + TypeScript) frontend built from scratch with `.skills/taste-skill`, wired to codegen'd typed client | ⏳ | 2 days |
+| **2 — Bridge (FastAPI)** | Versioned `/api/v1/`, idempotent `POST /evaluate` with job IDs, `GET /studies`, middleware, Postgres + Alembic `0001–0003`, OpenAPI snapshot | ✅ done (code) | 2 days |
+| **Schema-freeze gate** | `Study(ExtractionResult)` model frozen as v1 contract (`backend/openapi/v1.json` + snapshot test) | ✅ done | — |
+| **3 — Frontend Dashboard** | Brand-new custom React (Vite + TypeScript) frontend built with `.skills/taste-skill`, wired to generated `types.ts` | ✅ done (code) | 2 days |
 | **4 — Fine-tuning + features** | QLoRA on Gemma 4 12B + 6 feature extensions (lay translator, p-hack sniffer, comparator, myth-buster, citation triage, co-pilot) | 📦 deferred | 2–4 weeks |
+
+> **Verification note:** Unit, contract, lint, strict typing, frontend build/tests, and Docker-backed integration tests (`backend-integration` — Postgres, Alembic, RabbitMQ, E2E with faked LLM) all pass in GitHub Actions CI. Remaining live checks: full `docker compose --profile app` run with a real Ollama/Gemma 4 model, `RUN_BENCHMARK=1` F1 benchmark, and browser E2E against the live backend.
 
 ## 6. Local usage
 
@@ -153,7 +155,20 @@ uv sync
 uv run fitsci-evaluate PMC12345
 ```
 
-> **Note (current state):** Phase 1 is complete. The CLI now uses real components (`EvaluateStudyUseCase`, `PMCAdapter`, `GemmaOllamaAdapter`) connecting to PMC and Ollama. Use the `--mock` flag to run the legacy hardcoded mock offline.
+### Run the Frontend
+
+From the `frontend` directory (Node 22+):
+
+```bash
+npm ci
+npm run dev      # proxies /api and /healthz to http://localhost:8000 (override via VITE_API_BASE_URL)
+npm run typecheck
+npm test
+npm run build
+npm run gen:api  # regenerates src/api/types.ts from ../backend/openapi/v1.json
+```
+
+> **Note (current state):** Phases 0–3 and the v1 Schema-Freeze gate are implemented in code and verified in CI (`backend`, `backend-integration`, `frontend`). Live end-to-end verification with real Ollama/Gemma 4 (`RUN_BENCHMARK=1`) and `docker compose --profile app` remains the next operational step.
 ## 7. Stack (locked — see [docs/adr/](./docs/adr/README.md))
 
 | Layer | Choice | ADR |
